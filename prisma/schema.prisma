@@ -1,0 +1,1078 @@
+// Branzia Store — database schema (MySQL 8).
+// Money is Decimal(10,2) in rupees. Second-language text lives in `translations`
+// JSON: { "<locale>": { "name": "...", "description": "..." } }.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ───────────────────────── Team (admin users) ─────────────────────────
+
+/// An admin role. `isOwner` roles pass every permission check; other roles list
+/// permissions as "section.ability" strings, e.g. ["orders.view", "orders.edit"].
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(60)
+  isOwner     Boolean  @default(false)
+  permissions Json
+  admins      Admin[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model Admin {
+  id                Int                    @id @default(autoincrement())
+  name              String                 @db.VarChar(120)
+  email             String                 @unique @db.VarChar(191)
+  phone             String?                @db.VarChar(15)
+  passwordHash      String                 @db.VarChar(255)
+  isActive          Boolean                @default(true)
+  roleId            Int
+  role              Role                   @relation(fields: [roleId], references: [id])
+  lastLoginAt       DateTime?
+  sessions          Session[]
+  apiTokens         ApiToken[]
+  pairingCodes      MobilePairingCode[]
+  deviceTokens      DeviceToken[]
+  notifications     AdminNotification[]
+  campaigns         WhatsAppCampaign[]
+  whatsappLogs      WhatsAppActivityLog[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([roleId])
+  @@map("admins")
+}
+
+// ───────────────────────── Sign-in ─────────────────────────
+
+enum SessionKind {
+  ADMIN
+  CUSTOMER
+}
+
+/// Browser session. Only a SHA-256 hash of the cookie token is stored.
+model Session {
+  id         Int         @id @default(autoincrement())
+  tokenHash  String      @unique @db.Char(64)
+  kind       SessionKind
+  adminId    Int?
+  admin      Admin?      @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  customerId Int?
+  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  ip         String?     @db.VarChar(45)
+  userAgent  String?     @db.VarChar(500)
+  expiresAt  DateTime
+  createdAt  DateTime    @default(now())
+
+  @@index([adminId])
+  @@index([customerId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Bearer token for the shop owner's mobile app (/api/app). Hash only.
+model ApiToken {
+  id         Int       @id @default(autoincrement())
+  adminId    Int
+  admin      Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  name       String    @db.VarChar(100)
+  tokenHash  String    @unique @db.Char(64)
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([adminId])
+  @@map("api_tokens")
+}
+
+model PasswordResetToken {
+  id        Int         @id @default(autoincrement())
+  kind      SessionKind
+  email     String      @db.VarChar(191)
+  tokenHash String      @unique @db.Char(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([email])
+  @@map("password_reset_tokens")
+}
+
+model OtpCode {
+  id        Int      @id @default(autoincrement())
+  phone     String   @db.VarChar(15)
+  codeHash  String   @db.VarChar(255)
+  attempts  Int      @default(0) @db.UnsignedTinyInt
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+  @@map("otp_codes")
+}
+
+/// One-time code shown as a QR in Admin → Mobile app.
+model MobilePairingCode {
+  id         Int       @id @default(autoincrement())
+  adminId    Int
+  admin      Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  code       String    @unique @db.VarChar(64)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([adminId])
+  @@map("mobile_pairing_codes")
+}
+
+/// Firebase push token of an admin's phone.
+model DeviceToken {
+  id        Int      @id @default(autoincrement())
+  adminId   Int
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  token     String   @db.VarChar(500)
+  platform  String?  @db.VarChar(20)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([adminId, token(length: 191)])
+  @@map("device_tokens")
+}
+
+/// The bell in the admin top bar: new orders, quotes and proof replies for staff who can see them.
+model AdminNotification {
+  id        Int       @id @default(autoincrement())
+  adminId   Int
+  admin     Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  title     String    @db.VarChar(191)
+  body      String?   @db.VarChar(500)
+  /// order | quote | proof | warning
+  icon      String    @default("order") @db.VarChar(20)
+  url       String?   @db.VarChar(255)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([adminId, readAt])
+  @@map("admin_notifications")
+}
+
+// ───────────────────────── Customers ─────────────────────────
+
+model Customer {
+  id               Int               @id @default(autoincrement())
+  name             String            @db.VarChar(120)
+  email            String?           @unique @db.VarChar(191)
+  phone            String?           @unique @db.VarChar(15)
+  company          String?           @db.VarChar(191)
+  gstin            String?           @db.VarChar(20)
+  passwordHash     String?           @db.VarChar(255)
+  isActive         Boolean           @default(true)
+  emailVerifiedAt  DateTime?
+  sessions         Session[]
+  addresses        Address[]
+  orders           Order[]
+  socialContacts   SocialContact[]
+  whatsappContacts WhatsAppContact[]
+  carts            Cart[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@map("customers")
+}
+
+model Address {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String   @default("Home") @db.VarChar(40)
+  name       String?  @db.VarChar(120)
+  phone      String?  @db.VarChar(15)
+  line       String   @db.VarChar(500)
+  city       String?  @db.VarChar(80)
+  state      String?  @db.VarChar(80)
+  pincode    String   @db.VarChar(6)
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([customerId])
+  @@map("addresses")
+}
+
+// ───────────────────────── Catalog ─────────────────────────
+
+model Category {
+  id           Int            @id @default(autoincrement())
+  slug         String         @unique @db.VarChar(191)
+  name         String         @db.VarChar(191)
+  blurb        String?        @db.VarChar(500)
+  image        String?        @db.VarChar(500)
+  translations Json?
+  sortOrder    Int            @default(0)
+  isActive     Boolean        @default(true)
+  products     Product[]
+  quotes       QuoteRequest[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+/// The standard e-commerce shape, with no product "types":
+/// - `options` [{name, values: [...]}] (max 3) are choices that make a different item.
+///   Every product has at least one variant; without options it has one default variant with options {}.
+/// - `customOptions` are personalisation inputs that do not make a new item:
+///   [{source, attributeId, label, type, required, multiple, values: [{label, price}]}]
+///   type = select | text | textarea | date | file; `price` is a ₹ extra per unit.
+/// - `quantityDiscounts` [{minQty, percent}] apply to every variant.
+/// - `minPrice` / `maxPrice` cache the variant price range for listings.
+model Product {
+  id                Int              @id @default(autoincrement())
+  categoryId        Int
+  category          Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  slug              String           @unique @db.VarChar(191)
+  name              String           @db.VarChar(191)
+  description       String?          @db.Text
+  translations      Json?
+  minPrice          Decimal?         @db.Decimal(10, 2)
+  maxPrice          Decimal?         @db.Decimal(10, 2)
+  quantityDiscounts Json?
+  image             String?          @db.VarChar(500)
+  gallery           Json?
+  options           Json?
+  customOptions     Json?
+  isQuote           Boolean          @default(false)
+  isFeatured        Boolean          @default(false)
+  requiresShipping  Boolean          @default(true)
+  allowsDesign      Boolean          @default(false)
+  isAvailable       Boolean          @default(true)
+  hsnCode           String?          @db.VarChar(8)
+  gstRate           Decimal?         @db.Decimal(5, 2)
+  variants          ProductVariant[]
+  combos            ProductCombo[]   @relation("ComboMain")
+  comboOf           ProductCombo[]   @relation("ComboSuggested")
+  orderItems        OrderItem[]
+  quotes            QuoteRequest[]
+  socialMedia       SocialMedia[]
+  automations       Automation[]
+  automationRules   AutomationRule[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([categoryId])
+  @@index([isAvailable, isFeatured])
+  @@map("products")
+}
+
+model ProductVariant {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku         String?  @unique @db.VarChar(64)
+  /// {"Size": "M", "Colour": "Blue"}; {} for the default variant
+  options     Json
+  price       Decimal? @db.Decimal(10, 2)
+  mrp         Decimal? @db.Decimal(10, 2)
+  /// null = stock not tracked (made to order)
+  stockQty    Int?
+  weightGrams Int?     @db.UnsignedInt
+  image       String?  @db.VarChar(500)
+  isAvailable Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([productId, sortOrder])
+  @@map("product_variants")
+}
+
+/// "Frequently bought together": `discount` is ₹ off the suggested product when both are in the cart.
+model ProductCombo {
+  id             Int      @id @default(autoincrement())
+  productId      Int
+  product        Product  @relation("ComboMain", fields: [productId], references: [id], onDelete: Cascade)
+  comboProductId Int
+  comboProduct   Product  @relation("ComboSuggested", fields: [comboProductId], references: [id], onDelete: Cascade)
+  discount       Decimal  @default(0) @db.Decimal(10, 2)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([productId, comboProductId])
+  @@index([comboProductId])
+  @@map("product_combos")
+}
+
+enum AttributeType {
+  select
+  text
+  textarea
+  date
+  file
+}
+
+/// Reusable custom-option question that can be attached to many products.
+model Attribute {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(100)
+  type         AttributeType @default(select)
+  /// type = file only: buyer may attach more than one file
+  multiple     Boolean       @default(false)
+  values       Json?
+  translations Json?
+  sortOrder    Int           @default(0)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("attributes")
+}
+
+/// A shopping cart, found by the visitor's cart cookie (only its hash is stored).
+/// Lines are JSON: [{key, productId, variantId, qty, answers, files, notes, design, comboWith}].
+model Cart {
+  id         Int       @id @default(autoincrement())
+  tokenHash  String    @unique @db.VarChar(64)
+  customerId Int?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items      Json
+  couponCode String?   @db.VarChar(40)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([customerId])
+  @@index([updatedAt])
+  @@map("carts")
+}
+
+enum CouponType {
+  percent
+  fixed
+  free_delivery
+}
+
+model Coupon {
+  id             Int        @id @default(autoincrement())
+  code           String     @unique @db.VarChar(40)
+  description    String?    @db.VarChar(191)
+  type           CouponType
+  value          Decimal    @default(0) @db.Decimal(10, 2)
+  maxDiscount    Decimal?   @db.Decimal(10, 2)
+  minOrder       Decimal?   @db.Decimal(10, 2)
+  categoryIds    Json?
+  firstOrderOnly Boolean    @default(false)
+  perCustomer    Int?       @db.UnsignedInt
+  usageLimit     Int?       @db.UnsignedInt
+  startsAt       DateTime?  @db.Date
+  expiresAt      DateTime?  @db.Date
+  isActive       Boolean    @default(true)
+  isPublic       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@map("coupons")
+}
+
+// ───────────────────────── Orders ─────────────────────────
+
+/// Generic flow: placed → confirmed → processing → ready (pickup) | shipped → delivered.
+/// proof_sent / proof_approved are used only when the "Proof approval" feature is on.
+enum OrderStatus {
+  placed
+  proof_sent
+  proof_approved
+  confirmed
+  processing
+  ready
+  shipped
+  delivered
+  cancelled
+}
+
+enum PaymentMethod {
+  razorpay
+  cod
+  upi
+  bank
+  shop
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+enum DeliveryMethod {
+  pickup
+  local
+  courier
+}
+
+model Order {
+  id                 Int                  @id @default(autoincrement())
+  number             String               @unique @db.VarChar(20)
+  customerId         Int?
+  customer           Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName       String               @db.VarChar(120)
+  phone              String               @db.VarChar(15)
+  email              String?              @db.VarChar(191)
+  company            String?              @db.VarChar(191)
+  gstin              String?              @db.VarChar(20)
+  status             OrderStatus          @default(placed)
+  subtotal           Decimal              @default(0) @db.Decimal(10, 2)
+  couponCode         String?              @db.VarChar(40)
+  discount           Decimal              @default(0) @db.Decimal(10, 2)
+  deliveryMethod     DeliveryMethod
+  deliveryFee        Decimal              @default(0) @db.Decimal(10, 2)
+  codFee             Decimal              @default(0) @db.Decimal(10, 2)
+  designFee          Decimal              @default(0) @db.Decimal(10, 2)
+  total              Decimal              @default(0) @db.Decimal(10, 2)
+  hasQuote           Boolean              @default(false)
+  /// {name, phone, line, city, state, pincode}
+  address            Json?
+  paymentMethod      PaymentMethod
+  paymentStatus      PaymentStatus        @default(pending)
+  paymentReference   String?              @db.VarChar(191)
+  razorpayOrderId    String?              @db.VarChar(191)
+  paidAt             DateTime?
+  // Courier booking through the shipping gateway (one parcel per order)
+  courierProvider    String?              @db.VarChar(30)
+  courierOrderRef    String?              @db.VarChar(60)
+  courierShipmentRef String?              @db.VarChar(60)
+  courierAwb         String?              @db.VarChar(60)
+  courierName        String?              @db.VarChar(120)
+  courierStatus      String?              @db.VarChar(120)
+  courierCharge      Decimal?             @db.Decimal(10, 2)
+  courierLabelUrl    String?              @db.VarChar(500)
+  courierTrackingUrl String?              @db.VarChar(500)
+  courierAttempts    Int                  @default(0) @db.UnsignedSmallInt
+  /// web | app | instagram | facebook | whatsapp | admin
+  source             String               @default("web") @db.VarChar(20)
+  adminNotes         String?              @db.Text
+  items              OrderItem[]
+  history            OrderStatusHistory[]
+  proofs             OrderProof[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([customerId])
+  @@index([phone])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([couponCode])
+  @@index([razorpayOrderId])
+  @@index([courierAwb])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          Int      @id @default(autoincrement())
+  orderId     Int
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   Int?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId   Int?
+  name        String   @db.VarChar(191)
+  sku         String?  @db.VarChar(64)
+  summary     String?  @db.VarChar(1000)
+  notes       String?  @db.Text
+  quantity    Int      @default(1) @db.UnsignedInt
+  /// unit price after quantity discount and add-ons; null = quote item
+  unitPrice   Decimal? @db.Decimal(10, 2)
+  /// line total; null = quote item
+  price       Decimal? @db.Decimal(10, 2)
+  gstRate     Decimal? @db.Decimal(5, 2)
+  hsnCode     String?  @db.VarChar(8)
+  /// everything needed to reorder: {variantId, answers, design, comboDiscount}
+  config      Json?
+  /// uploaded files (artwork / custom-option files)
+  files       Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        Int         @id @default(autoincrement())
+  orderId   Int
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?     @db.VarChar(500)
+  by        String?     @db.VarChar(80)
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+  @@map("order_status_histories")
+}
+
+enum ProofStatus {
+  pending
+  approved
+  changes_requested
+}
+
+model OrderProof {
+  id              Int         @id @default(autoincrement())
+  orderId         Int
+  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  filePath        String      @db.VarChar(500)
+  note            String?     @db.VarChar(500)
+  status          ProofStatus @default(pending)
+  customerComment String?     @db.Text
+  respondedAt     DateTime?
+  uploadedBy      String?     @db.VarChar(80)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([orderId])
+  @@map("order_proofs")
+}
+
+enum QuoteStatus {
+  new
+  contacted
+  quoted
+  won
+  lost
+}
+
+model QuoteRequest {
+  id              Int            @id @default(autoincrement())
+  name            String         @db.VarChar(120)
+  phone           String?        @db.VarChar(15)
+  email           String?        @db.VarChar(191)
+  categoryId      Int?
+  category        Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  productId       Int?
+  product         Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  subject         String?        @db.VarChar(191)
+  quantity        String?        @db.VarChar(60)
+  neededBy        DateTime?      @db.Date
+  details         String?        @db.Text
+  status          QuoteStatus    @default(new)
+  /// web | instagram | facebook | whatsapp
+  source          String         @default("web") @db.VarChar(20)
+  socialContactId Int?
+  socialContact   SocialContact? @relation(fields: [socialContactId], references: [id], onDelete: SetNull)
+  quotedAmount    Decimal?       @db.Decimal(10, 2)
+  adminNotes      String?        @db.Text
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([productId])
+  @@index([socialContactId])
+  @@map("quote_requests")
+}
+
+// ───────────────────────── Website content & settings ─────────────────────────
+
+model Testimonial {
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar(120)
+  location  String?   @db.VarChar(120)
+  message   String    @db.Text
+  rating    Int       @default(5) @db.UnsignedTinyInt
+  photo     String?   @db.VarChar(500)
+  givenOn   DateTime? @db.Date
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("testimonials")
+}
+
+/// Key/value store for everything the shop owner changes in Admin → Settings.
+/// API keys stay in .env, never here.
+model Setting {
+  key       String   @id @db.VarChar(100)
+  value     Json?
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+// ───────────────────────── Instagram & Facebook ─────────────────────────
+
+model SocialChannel {
+  id                Int             @id @default(autoincrement())
+  /// instagram | facebook
+  source            String          @unique @db.VarChar(20)
+  providerAccountId String?         @db.VarChar(191)
+  /// the id Meta sends as entry.id
+  webhookId         String?         @db.VarChar(191)
+  name              String?         @db.VarChar(191)
+  username          String?         @db.VarChar(191)
+  /// encrypted with AUTH_SECRET
+  accessToken       String?         @db.Text
+  tokenExpiresAt    DateTime?
+  /// connected | disconnected | error
+  status            String          @default("disconnected") @db.VarChar(20)
+  metadata          Json?
+  lastError         String?         @db.VarChar(1000)
+  lastWebhookAt     DateTime?
+  media             SocialMedia[]
+  contacts          SocialContact[]
+  comments          SocialComment[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([webhookId])
+  @@map("social_channels")
+}
+
+model SocialMedia {
+  id              Int           @id @default(autoincrement())
+  channelId       Int
+  channel         SocialChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  providerMediaId String        @unique @db.VarChar(191)
+  mediaType       String?       @db.VarChar(30)
+  caption         String?       @db.Text
+  mediaUrl        String?       @db.Text
+  thumbnailUrl    String?       @db.Text
+  permalink       String?       @db.VarChar(500)
+  postedAt        DateTime?
+  productId       Int?
+  product         Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  automations     Automation[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([channelId])
+  @@index([productId])
+  @@map("social_media")
+}
+
+model SocialContact {
+  id                 Int             @id @default(autoincrement())
+  channelId          Int
+  channel            SocialChannel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  providerUserId     String          @db.VarChar(191)
+  name               String?         @db.VarChar(191)
+  username           String?         @db.VarChar(191)
+  profilePic         String?         @db.Text
+  customerId         Int?
+  customer           Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  phone              String?         @db.VarChar(15)
+  botPausedUntil     DateTime?
+  optedOut           Boolean         @default(false)
+  isStarred          Boolean         @default(false)
+  isDone             Boolean         @default(false)
+  tags               Json?
+  /// private staff note
+  notes              String?         @db.Text
+  /// start of the 24-hour messaging window
+  lastInboundAt      DateTime?
+  lastMessageAt      DateTime?
+  unreadCount        Int             @default(0) @db.UnsignedInt
+  lastMessagePreview String?         @db.VarChar(200)
+  messages           SocialMessage[]
+  comments           SocialComment[]
+  runs               AutomationRun[]
+  quotes             QuoteRequest[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@unique([channelId, providerUserId])
+  @@index([customerId])
+  @@index([lastMessageAt])
+  @@map("social_contacts")
+}
+
+model SocialMessage {
+  id        Int           @id @default(autoincrement())
+  contactId Int
+  contact   SocialContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  /// in | out
+  direction String        @db.VarChar(3)
+  mid       String?       @unique @db.VarChar(191)
+  text      String?       @db.Text
+  payload   Json?
+  /// "bot" or the staff member's name
+  sentBy    String?       @db.VarChar(40)
+  /// received | sent | failed
+  status    String        @default("sent") @db.VarChar(20)
+  error     String?       @db.VarChar(1000)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([contactId])
+  @@map("social_messages")
+}
+
+model SocialComment {
+  id                Int            @id @default(autoincrement())
+  channelId         Int
+  channel           SocialChannel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  contactId         Int?
+  contact           SocialContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  providerCommentId String         @unique @db.VarChar(191)
+  providerMediaId   String?        @db.VarChar(191)
+  fromName          String?        @db.VarChar(191)
+  text              String?        @db.Text
+  /// new | replied | hidden | ignored
+  status            String         @default("new") @db.VarChar(20)
+  replyText         String?        @db.Text
+  dmSent            Boolean        @default(false)
+  repliedAt         DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([channelId])
+  @@index([contactId])
+  @@index([providerMediaId])
+  @@map("social_comments")
+}
+
+/// A comment or DM automation. Comment automations target one post (mediaId) or every post (null).
+model Automation {
+  id            Int              @id @default(autoincrement())
+  name          String           @db.VarChar(191)
+  /// comment | dm
+  trigger       String           @db.VarChar(20)
+  /// instagram | facebook | both
+  channel       String           @default("both") @db.VarChar(20)
+  mediaId       Int?
+  media         SocialMedia?     @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  matchAny      Boolean          @default(false)
+  keywords      Json?
+  publicReplies Json?
+  dmMessage     String?          @db.Text
+  productId     Int?
+  product       Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createQuote   Boolean          @default(false)
+  priority      Int              @default(0) @db.UnsignedInt
+  /// draft | active | paused
+  status        String           @default("active") @db.VarChar(10)
+  oncePerUser   Boolean          @default(false)
+  runsCount     Int              @default(0) @db.UnsignedInt
+  lastRunAt     DateTime?
+  rules         AutomationRule[]
+  runs          AutomationRun[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([mediaId])
+  @@index([status])
+  @@map("automations")
+}
+
+/// Keyword rule inside an automation. `matchAny` is the "any comment" fallback.
+model AutomationRule {
+  id                 Int             @id @default(autoincrement())
+  automationId       Int
+  automation         Automation      @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  name               String?         @db.VarChar(191)
+  position           Int             @default(0) @db.UnsignedInt
+  matchAny           Boolean         @default(false)
+  keywords           Json?
+  publicReplyEnabled Boolean         @default(false)
+  /// list of strings; one is picked at random
+  publicReplies      Json?
+  dmEnabled          Boolean         @default(false)
+  dmMessage          String?         @db.Text
+  productId          Int?
+  product            Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createQuote        Boolean         @default(false)
+  enabled            Boolean         @default(true)
+  runs               AutomationRun[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([automationId])
+  @@map("automation_rules")
+}
+
+model AutomationRun {
+  id           Int             @id @default(autoincrement())
+  automationId Int?
+  automation   Automation?     @relation(fields: [automationId], references: [id], onDelete: SetNull)
+  ruleId       Int?
+  rule         AutomationRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  contactId    Int?
+  contact      SocialContact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  /// comment | message
+  triggerType  String          @db.VarChar(20)
+  /// provider comment id or message mid
+  triggerId    String          @db.VarChar(191)
+  /// running | done | failed | skipped
+  status       String          @default("running") @db.VarChar(20)
+  actions      Json?
+  error        String?         @db.VarChar(1000)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([triggerType, triggerId])
+  @@index([automationId])
+  @@index([ruleId])
+  @@index([contactId])
+  @@map("automation_runs")
+}
+
+// ───────────────────────── WhatsApp broadcasts ─────────────────────────
+
+model WhatsAppAccount {
+  id                 Int       @id @default(autoincrement())
+  wabaId             String    @db.VarChar(64)
+  phoneNumberId      String    @unique @db.VarChar(64)
+  displayPhone       String?   @db.VarChar(30)
+  verifiedName       String?   @db.VarChar(191)
+  /// encrypted with AUTH_SECRET
+  accessToken        String?   @db.Text
+  /// GREEN | YELLOW | RED | UNKNOWN
+  qualityRating      String?   @db.VarChar(20)
+  /// TIER_250 | TIER_2K | TIER_10K | TIER_100K | TIER_UNLIMITED
+  messagingLimitTier String?   @db.VarChar(30)
+  nameStatus         String?   @db.VarChar(30)
+  /// connected | disconnected | error
+  status             String    @default("connected") @db.VarChar(20)
+  envHash            String?   @db.VarChar(64)
+  metadata           Json?
+  lastError          String?   @db.VarChar(1000)
+  lastSyncedAt       DateTime?
+  lastWebhookAt      DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([wabaId])
+  @@map("whatsapp_accounts")
+}
+
+enum WhatsAppConsent {
+  unknown
+  opted_in
+  opted_out
+}
+
+model WhatsAppContact {
+  id            Int                         @id @default(autoincrement())
+  /// E.164, e.g. +919876543210
+  phoneE164     String                      @unique @db.VarChar(16)
+  name          String?                     @db.VarChar(191)
+  customerId    Int?
+  customer      Customer?                   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  consentStatus WhatsAppConsent             @default(unknown)
+  /// manual | csv | website | whatsapp_reply
+  consentSource String?                     @db.VarChar(30)
+  consentAt     DateTime?
+  /// proof of where / how they agreed
+  consentNote   String?                     @db.VarChar(500)
+  optedOutAt    DateTime?
+  optOutReason  String?                     @db.VarChar(255)
+  /// WhatsApp says the number cannot receive messages
+  isInvalid     Boolean                     @default(false)
+  /// extra values for template variables (city, ...)
+  customFields  Json?
+  lastInboundAt DateTime?
+  lastMessageAt DateTime?
+  groups        WhatsAppGroup[]
+  recipients    WhatsAppCampaignRecipient[]
+  messages      WhatsAppMessage[]
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+
+  @@index([consentStatus])
+  @@index([isInvalid])
+  @@index([customerId])
+  @@map("whatsapp_contacts")
+}
+
+model WhatsAppGroup {
+  id          Int               @id @default(autoincrement())
+  name        String            @unique @db.VarChar(191)
+  description String?           @db.VarChar(500)
+  contacts    WhatsAppContact[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@map("whatsapp_groups")
+}
+
+model WhatsAppTemplate {
+  id              Int                @id @default(autoincrement())
+  metaTemplateId  String             @unique @db.VarChar(64)
+  name            String             @db.VarChar(191)
+  language        String             @db.VarChar(15)
+  /// MARKETING | UTILITY | AUTHENTICATION
+  category        String             @db.VarChar(20)
+  /// APPROVED | PENDING | REJECTED | PAUSED | DISABLED | DELETED
+  status          String             @db.VarChar(20)
+  /// POSITIONAL | NAMED
+  parameterFormat String             @default("POSITIONAL") @db.VarChar(12)
+  qualityScore    String?            @db.VarChar(20)
+  rejectedReason  String?            @db.VarChar(255)
+  components      Json?
+  lastSyncedAt    DateTime?
+  campaigns       WhatsAppCampaign[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@unique([name, language])
+  @@index([status])
+  @@map("whatsapp_templates")
+}
+
+enum WhatsAppCampaignStatus {
+  draft
+  scheduled
+  sending
+  paused
+  completed
+  cancelled
+}
+
+model WhatsAppCampaign {
+  id              Int                         @id @default(autoincrement())
+  name            String                      @db.VarChar(191)
+  templateId      Int?
+  template        WhatsAppTemplate?           @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  status          WhatsAppCampaignStatus      @default(draft)
+  pausedReason    String?                     @db.VarChar(255)
+  /// {groupIds: [], contactIds: []}
+  audience        Json?
+  /// slot key => {source, value}
+  variables       Json?
+  headerMediaPath String?                     @db.VarChar(500)
+  scheduledAt     DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdById     Int?
+  createdBy       Admin?                      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  recipientsCount Int                         @default(0) @db.UnsignedInt
+  sentCount       Int                         @default(0) @db.UnsignedInt
+  deliveredCount  Int                         @default(0) @db.UnsignedInt
+  readCount       Int                         @default(0) @db.UnsignedInt
+  failedCount     Int                         @default(0) @db.UnsignedInt
+  skippedCount    Int                         @default(0) @db.UnsignedInt
+  repliesCount    Int                         @default(0) @db.UnsignedInt
+  /// before tax
+  estimatedCost   Decimal                     @default(0) @db.Decimal(12, 4)
+  /// before tax, billable messages only
+  actualCost      Decimal                     @default(0) @db.Decimal(12, 4)
+  taxPercent      Decimal                     @default(0) @db.Decimal(5, 2)
+  currency        String                      @default("INR") @db.Char(3)
+  /// pricing rates frozen at launch
+  rateSnapshot    Json?
+  recipients      WhatsAppCampaignRecipient[]
+  logs            WhatsAppActivityLog[]
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@index([templateId])
+  @@index([createdById])
+  @@map("whatsapp_campaigns")
+}
+
+enum WhatsAppRecipientStatus {
+  pending
+  queued
+  sending
+  sent
+  delivered
+  read
+  failed
+  skipped
+  unknown
+}
+
+model WhatsAppCampaignRecipient {
+  id              Int                     @id @default(autoincrement())
+  campaignId      Int
+  campaign        WhatsAppCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId       Int
+  contact         WhatsAppContact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  phoneE164       String                  @db.VarChar(16)
+  status          WhatsAppRecipientStatus @default(pending)
+  wamid           String?                 @unique @db.VarChar(191)
+  attempts        Int                     @default(0) @db.UnsignedTinyInt
+  nextAttemptAt   DateTime?
+  queuedAt        DateTime?
+  errorCode       String?                 @db.VarChar(20)
+  errorTitle      String?                 @db.VarChar(500)
+  pricingCategory String?                 @db.VarChar(30)
+  billable        Boolean                 @default(false)
+  cost            Decimal                 @default(0) @db.Decimal(10, 4)
+  sentAt          DateTime?
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  failedAt        DateTime?
+  repliedAt       DateTime?
+  messages        WhatsAppMessage[]
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId, status])
+  @@index([contactId, sentAt])
+  @@map("whatsapp_campaign_recipients")
+}
+
+model WhatsAppMessage {
+  id          Int                        @id @default(autoincrement())
+  contactId   Int
+  contact     WhatsAppContact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  recipientId Int?
+  recipient   WhatsAppCampaignRecipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  /// in | out
+  direction   String                     @db.VarChar(3)
+  wamid       String?                    @unique @db.VarChar(191)
+  type        String                     @default("text") @db.VarChar(20)
+  text        String?                    @db.Text
+  payload     Json?
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+
+  @@index([contactId])
+  @@index([recipientId])
+  @@map("whatsapp_messages")
+}
+
+model WhatsAppDailySpend {
+  id              Int      @id @default(autoincrement())
+  day             DateTime @db.Date
+  pricingCategory String   @db.VarChar(40)
+  volume          Int      @default(0) @db.UnsignedInt
+  cost            Decimal  @default(0) @db.Decimal(12, 4)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([day, pricingCategory])
+  @@map("whatsapp_daily_spend")
+}
+
+model WhatsAppActivityLog {
+  id          Int               @id @default(autoincrement())
+  adminId     Int?
+  admin       Admin?            @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  campaignId  Int?
+  campaign    WhatsAppCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  event       String            @db.VarChar(40)
+  description String            @db.VarChar(500)
+  properties  Json?
+  createdAt   DateTime          @default(now())
+
+  @@index([event])
+  @@index([createdAt])
+  @@index([adminId])
+  @@index([campaignId])
+  @@map("whatsapp_activity_logs")
+}

@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  experimental: {
+    // enables forbidden() / unauthorized() for permission checks
+    authInterrupts: true,
+    serverActions: {
+      bodySizeLimit: "10mb", // product photos and design uploads
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {
