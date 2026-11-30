@@ -12,3 +12,12 @@ export const INSTAGRAM_NAV: ClusterItem[] = [
   { label: "DM Auto Reply", href: "/admin/instagram/dm-auto-reply", icon: "dm", group: "Automation" },
   { label: "Chat Menu", href: "/admin/instagram/chat-menu", icon: "menu", group: "Automation" },
 ];
+
+export const WHATSAPP_NAV: ClusterItem[] = [
+  { label: "Dashboard", href: "/admin/whatsapp/dashboard", icon: "home" },
+  { label: "Broadcasts", href: "/admin/whatsapp/broadcasts", icon: "plane" },
+  { label: "Contacts", href: "/admin/whatsapp/contacts", icon: "contacts" },
+  { label: "Groups", href: "/admin/whatsapp/groups", icon: "group" },
+  { label: "Templates", href: "/admin/whatsapp/templates", icon: "document" },
+  { label: "Activity", href: "/admin/whatsapp/activity", icon: "log" },
+];

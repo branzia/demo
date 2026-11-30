@@ -3,11 +3,14 @@ import { getSettings } from "@/modules/settings/service";
 import { cancelUnpaidOnlineOrders } from "@/modules/orders/service";
 import { refreshOpenShipments } from "@/modules/shipping/service";
 import { refreshAllTokens, syncAllMedia } from "@/modules/social/channels";
+import { currentAccount, refreshAccount, syncAccountFromEnv, syncSpend } from "@/modules/whatsapp/account";
+import { tick as whatsappTick } from "@/modules/whatsapp/campaigns";
+import { syncTemplates } from "@/modules/whatsapp/templates";
 
 /**
  * Scheduled jobs. With Redis they run as BullMQ job schedulers (cron in the shop's time zone);
  * without it the worker runs them on simple timers (`every`).
- * Later modules (courier, Instagram, WhatsApp) add their jobs to this list.
+ * Each module (courier, Instagram, WhatsApp) adds its jobs to this list.
  */
 export type Task = {
   name: string;
@@ -57,6 +60,41 @@ export const TASKS: Task[] = [
     async run() {
       if (!(await getSettings()).feature_instagram) return "Instagram & Facebook switched off";
       return syncAllMedia();
+    },
+  },
+  {
+    name: "whatsapp:tick",
+    label: "Start scheduled WhatsApp broadcasts, send due messages and refresh their counters",
+    every: MIN,
+    async run() {
+      if (!(await getSettings()).feature_whatsapp) return "WhatsApp switched off";
+      return whatsappTick();
+    },
+  },
+  {
+    name: "whatsapp:sync",
+    label: "Re-connect WhatsApp from .env, refresh the number and sync templates",
+    every: DAY,
+    cron: "20 3 * * *",
+    async run() {
+      if (!(await getSettings()).feature_whatsapp) return "WhatsApp switched off";
+      const account = await syncAccountFromEnv();
+      if (!account || account.status !== "connected") return "not connected";
+      await refreshAccount(account);
+      const n = await syncTemplates(account);
+      await syncSpend(account);
+      return `${n} templates`;
+    },
+  },
+  {
+    name: "whatsapp:spend",
+    label: "Pull the last few days of WhatsApp spend from Meta",
+    every: 60 * MIN,
+    async run() {
+      if (!(await getSettings()).feature_whatsapp) return "WhatsApp switched off";
+      const account = await currentAccount();
+      if (!account) return "not connected";
+      return (await syncSpend(account, 3)) ? "synced" : "Meta not reachable";
     },
   },
   {

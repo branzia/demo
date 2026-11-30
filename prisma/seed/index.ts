@@ -1,7 +1,7 @@
 /**
  * Seed the database.
  *   npx prisma db seed              → roles + first Owner admin (empty store)
- *   npx prisma db seed -- --demo    → also the demo catalogue, sales, newsletter, Instagram and content records
+ *   npx prisma db seed -- --demo    → also the demo catalogue, sales, newsletter, Instagram, WhatsApp and content records
  *   npx prisma db seed -- --demo --fresh  → replace the catalogue, customers, sales and demo newsletter records
  * Safe to run again: existing roles/admins are kept and the demo is skipped if products exist.
  */
@@ -14,6 +14,7 @@ import { hashPassword, randomPassword } from "../../src/lib/auth/tokens";
 import { DEFAULT_ROLES, OWNER_ROLE } from "../../src/modules/team/permissions";
 import { seedDemoSales } from "./demo-sales";
 import { clearDemoSocial, seedDemoSocial } from "./demo-social";
+import { clearDemoWhatsApp, seedDemoWhatsApp } from "./demo-whatsapp";
 import {
   DEMO_ATTRIBUTES,
   DEMO_CATALOG,
@@ -233,6 +234,7 @@ async function createProduct(
 /** --fresh: remove the catalogue, customers and sales so the demo can be seeded again. Team, roles and settings stay. */
 async function clearStore() {
   await clearDemoSocial(db);
+  await clearDemoWhatsApp(db);
   await db.orderStatusHistory.deleteMany();
   await db.orderProof.deleteMany();
   await db.orderItem.deleteMany();
@@ -261,6 +263,7 @@ async function main() {
     await seedDemoSales(db);
     await seedDemoNewsletter();
     await seedDemoSocial(db);
+    await seedDemoWhatsApp(db);
   }
   else console.log("• Empty store (run with -- --demo for the demo catalogue).");
 }

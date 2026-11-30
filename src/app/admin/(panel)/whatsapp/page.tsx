@@ -1,17 +1,5 @@
-import type { Metadata } from "next";
-import { requireAdmin } from "@/modules/team/access";
-import { ComingSoon } from "@/components/admin/coming-soon";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "WhatsApp" };
-
-export default async function WhatsAppPage() {
-  await requireAdmin("whatsapp.view");
-  return (
-    <ComingSoon
-      title="WhatsApp"
-      description="Broadcast campaigns to customers who opted in."
-      phase="Phase 10"
-      features={["Dashboard and number quality", "Broadcasts with scheduling", "Contacts with consent and CSV import", "Groups", "Templates synced from Meta", "Cost estimate and activity log"]}
-    />
-  );
+export default function WhatsAppIndex() {
+  redirect("/admin/whatsapp/dashboard");
 }

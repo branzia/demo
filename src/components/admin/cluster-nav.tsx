@@ -27,6 +27,8 @@ import {
   RectangleStackIcon,
   ClipboardDocumentListIcon,
   ChevronUpIcon,
+  PaperAirplaneIcon,
+  RectangleGroupIcon,
 } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { cx, type Icon } from "@/components/ui";
@@ -54,6 +56,8 @@ const ICONS: Record<string, Icon> = {
   document: DocumentTextIcon,
   stack: RectangleStackIcon,
   log: ClipboardDocumentListIcon,
+  plane: PaperAirplaneIcon,
+  group: RectangleGroupIcon,
 };
 
 export type ClusterIcon = keyof typeof ICONS;

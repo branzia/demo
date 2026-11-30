@@ -19,10 +19,12 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
     .map((i) => i.key);
 
   // Red counters next to Orders and Quote Requests, as in the original panel.
-  const [needsAction, newQuotes, unreadNotifications] = await Promise.all([
+  const [needsAction, newQuotes, unreadNotifications, waPaused] = await Promise.all([
     visible.includes("orders") ? db.order.count({ where: { status: { in: ["placed", "proof_approved", "confirmed"] } } }) : 0,
     visible.includes("quotes") ? db.quoteRequest.count({ where: { status: "new" } }) : 0,
     db.adminNotification.count({ where: { adminId: admin.id, readAt: null } }),
+    // broadcasts WhatsApp stopped (template rejected, account problem…)
+    visible.includes("whatsapp") ? db.whatsAppCampaign.count({ where: { status: "paused", pausedReason: { not: null } } }) : 0,
   ]);
 
   return (
@@ -31,7 +33,7 @@ export default async function AdminPanelLayout({ children }: LayoutProps<"/admin
       <AdminShell
         initialCollapsed={(await cookies()).get("admin_sidebar")?.value === "collapsed"}
         visible={visible}
-        badges={{ orders: needsAction, quotes: newQuotes }}
+        badges={{ orders: needsAction, quotes: newQuotes, whatsapp: waPaused }}
         unreadNotifications={unreadNotifications}
         admin={{ name: admin.name, email: admin.email, role: admin.role.name }}
         wordmark={<Wordmark name={settings.store_name} logo={settings.logo} />}

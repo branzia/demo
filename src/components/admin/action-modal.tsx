@@ -28,6 +28,7 @@ export function ActionModal({
   children,
   slideOver,
   formId,
+  selectionFrom,
   triggerClassName,
   disabledText,
   menuItem,
@@ -47,6 +48,11 @@ export function ActionModal({
   slideOver?: boolean;
   /** id of the form, so inputs elsewhere on the page (bulk-select checkboxes) can join it with form="…" */
   formId?: string;
+  /**
+   * Bulk action that shares row checkboxes with other bulk actions: the ticked
+   * input[form=selectionFrom] values are added to this action's form data.
+   */
+  selectionFrom?: string;
   triggerClassName?: string;
   /** When set, the modal opens with this message instead of the form (e.g. "Select some orders first"). */
   disabledText?: string;
@@ -59,6 +65,9 @@ export function ActionModal({
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   // On success: close, reset the form, show a toast, and clear the state so old errors don't linger.
   const [state, run, pending] = useActionState(async (prev: FormState, formData: FormData): Promise<FormState> => {
+    if (selectionFrom) {
+      document.querySelectorAll<HTMLInputElement>(`input[form="${selectionFrom}"]:checked`).forEach((el) => formData.append(el.name, el.value));
+    }
     const result = await action(prev, formData);
     if (!result?.ok) return result;
     ref.current?.close();
@@ -68,8 +77,9 @@ export function ActionModal({
   }, undefined);
 
   const open = () => {
-    if (disabledText && formId) {
-      const picked = document.querySelectorAll(`input[form="${formId}"]:checked`).length;
+    const group = selectionFrom ?? formId;
+    if (disabledText && group) {
+      const picked = document.querySelectorAll(`input[form="${group}"]:checked`).length;
       setBlocked(picked ? undefined : disabledText);
     }
     ref.current?.showModal();
