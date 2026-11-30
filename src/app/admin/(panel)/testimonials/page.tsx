@@ -8,6 +8,7 @@ import { deleteTestimonialRow, moveTestimonial } from "@/modules/website/testimo
 import { ActionModal } from "@/components/admin/action-modal";
 import { TableSearch } from "@/components/admin/list-toolbar";
 import { Badge, ButtonLink, PageHeader, Table } from "@/components/ui";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Testimonials" };
 
@@ -18,7 +19,7 @@ export default async function TestimonialsPage({ searchParams }: PageProps<"/adm
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const testimonials = await db.testimonial.findMany({
-    where: q ? { OR: [{ name: { contains: q } }, { message: { contains: q } }] } : {},
+    where: q ? { OR: [{ name: like(q) }, { message: like(q) }] } : {},
     orderBy: [{ sortOrder: "asc" }, { id: "desc" }],
   });
   const canEdit = can(admin, "website.edit");

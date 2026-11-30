@@ -7,6 +7,7 @@ import { requireAdmin } from "@/modules/team/access";
 import { TablePagination, TableSearch } from "@/components/admin/list-toolbar";
 import { Tabs } from "@/components/admin/tabs";
 import { Badge, ButtonLink, PageHeader, Table } from "@/components/ui";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Newsletter subscribers" };
 
@@ -34,7 +35,7 @@ export default async function NewsletterPage({ searchParams }: { searchParams: P
   const page = Math.max(1, Number(sp.page) || 1);
   const where: Prisma.NewsletterSubscriberWhereInput = {
     ...(status === "all" ? {} : { status: status === "subscribed" ? "SUBSCRIBED" : "UNSUBSCRIBED" }),
-    ...(q ? { email: { contains: q } } : {}),
+    ...(q ? { email: like(q) } : {}),
   };
 
   const [subscribers, total, subscribed, unsubscribed] = await Promise.all([

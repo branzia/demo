@@ -12,7 +12,7 @@ A complete online store you can install for any business: a storefront, customer
 |---|---|
 | Framework | **Next.js 16** (App Router) + **React 19** + **TypeScript** |
 | Styling and UI | Tailwind CSS 4 with our own small component set (`src/components/ui.tsx`) |
-| Database | **MySQL 8** with **Prisma** (models, migrations, seeding) |
+| Database | **PostgreSQL 17** with **Prisma 7** (`@prisma/adapter-pg` driver; models, migrations, seeding) |
 | Sign-in | Own database sessions: bcrypt passwords, httpOnly cookies, only token hashes stored. Customers and admins sign in separately. |
 | Validation | Zod |
 | Payments | Razorpay (online), plus COD, UPI, bank transfer and pay-at-shop |
@@ -202,7 +202,14 @@ messages/                   translations (en.json + second language)
 
 ## Setup
 
-**You need:** Node.js 20+, MySQL 8 and Redis (for background jobs).
+**You need:** Node.js 20+, PostgreSQL 15+ (tested on 17) and Redis (for background jobs).
+
+**Local PostgreSQL on Windows** (once per machine):
+```powershell
+winget install PostgreSQL.PostgreSQL.17      # set a password for the "postgres" superuser
+psql -U postgres -h localhost -c "CREATE USER branzia WITH PASSWORD 'choose-one' CREATEDB;" -c "CREATE DATABASE branzia_store OWNER branzia;"
+```
+`CREATEDB` lets `npm run db:migrate` create its temporary shadow database. Admin searches use `like()` from `src/lib/search.ts`, because PostgreSQL compares text case-sensitively.
 
 ```bash
 npm install
@@ -234,7 +241,7 @@ npm run worker                # keep it running with PM2 or systemd
 ### Environment variables (`.env`)
 ```dotenv
 APP_URL=http://localhost:3000
-DATABASE_URL="mysql://user:password@localhost:3306/branzia_store"
+DATABASE_URL="postgresql://user:password@localhost:5432/branzia_store?schema=public"
 REDIS_URL="redis://localhost:6379"
 AUTH_SECRET=                         # long random string
 

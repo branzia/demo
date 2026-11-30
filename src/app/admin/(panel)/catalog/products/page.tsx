@@ -13,6 +13,7 @@ import { StatRow } from "@/components/admin/stat-tile";
 import { Tabs } from "@/components/admin/tabs";
 import { TablePagination, TableSearch } from "@/components/admin/list-toolbar";
 import { Badge, ButtonLink, PageHeader, Table } from "@/components/ui";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -36,7 +37,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/c
   const where: Prisma.ProductWhereInput = {
     ...TAB_WHERE[tab],
     ...(categoryId && { categoryId }),
-    ...(q && { AND: [{ OR: [{ name: { contains: q } }, { variants: { some: { sku: { contains: q } } } }] }] }),
+    ...(q && { AND: [{ OR: [{ name: like(q) }, { variants: { some: { sku: like(q) } } }] }] }),
   };
 
   const [products, total, all, unavailable, featured, categories, best] = await Promise.all([

@@ -8,6 +8,7 @@ import { Field, PageHeader, Select, Table } from "@/components/ui";
 import { TablePagination, TableSearch } from "@/components/admin/list-toolbar";
 import { FilterMenu } from "@/components/admin/filter-menu";
 import { ago } from "@/components/admin/time";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -21,7 +22,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/w
   const type = typeof sp.type === "string" && sp.type in TYPES ? sp.type : "";
   const perPage = [10, 25, 50].includes(Number(sp.perPage)) ? Number(sp.perPage) : 25;
   const page = Math.max(1, Number(sp.page) || 1);
-  const where: Prisma.WhatsAppActivityLogWhereInput = { ...(q && { description: { contains: q } }), ...(type && { event: { startsWith: type } }) };
+  const where: Prisma.WhatsAppActivityLogWhereInput = { ...(q && { description: like(q) }), ...(type && { event: { startsWith: type } }) };
   const [rows, total] = await Promise.all([
     db.whatsAppActivityLog.findMany({ where, include: { admin: { select: { name: true } } }, orderBy: { createdAt: "desc" }, skip: (page - 1) * perPage, take: perPage }),
     db.whatsAppActivityLog.count({ where }),

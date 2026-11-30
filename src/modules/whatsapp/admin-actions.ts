@@ -16,6 +16,7 @@ import { importCsv, importCustomers, importSummary, type ImportOptions } from ".
 import { normalizePhone, formatPhone } from "./phone";
 import { CONSENT, isEditable, isFinished } from "./labels";
 import { mediaKind } from "./render";
+import { like } from "@/lib/search";
 
 const refresh = () => revalidatePath("/admin/whatsapp", "layout");
 const ids = (form: FormData, name = "ids") => form.getAll(name).map(Number).filter((n) => Number.isInteger(n) && n > 0);
@@ -199,7 +200,7 @@ export async function searchContacts(q: string): Promise<{ id: number; label: st
   if (!term) return [];
   const digits = term.replace(/\D/g, "");
   const rows = await db.whatsAppContact.findMany({
-    where: { OR: [{ name: { contains: term } }, ...(digits.length >= 3 ? [{ phoneE164: { contains: digits } }] : [])] },
+    where: { OR: [{ name: like(term) }, ...(digits.length >= 3 ? [{ phoneE164: like(digits) }] : [])] },
     take: 30,
     orderBy: { name: "asc" },
   });

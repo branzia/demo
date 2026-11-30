@@ -1,10 +1,9 @@
 import "server-only";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "@/generated/prisma/client";
-import { databaseConfig } from "./db-config";
+import { databaseAdapter } from "./db-config";
 
 function createClient() {
-  return new PrismaClient({ adapter: new PrismaMariaDb(databaseConfig()) });
+  return new PrismaClient({ adapter: databaseAdapter() });
 }
 
 const globalForPrisma = globalThis as unknown as { prisma?: ReturnType<typeof createClient>; prismaUrl?: string };

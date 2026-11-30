@@ -16,6 +16,7 @@ import { ContactAvatar, contactHandle, contactName, SourceIcon } from "@/compone
 import { ActButton, SearchBox } from "@/components/admin/social-client";
 import { ago, until } from "@/components/admin/time";
 import { BackToList, BotToggle, Composer, DetailsToggle, InboxShell, NoteEditor, PhoneForm, ShowThread, TagEditor, ThreadScroll } from "./inbox-client";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Inbox" };
 
@@ -63,7 +64,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inst
   const where: Prisma.SocialContactWhereInput = {
     ...byFilter[filter],
     ...(source !== "all" && { channel: { source } }),
-    ...(q && { OR: [{ name: { contains: q } }, { username: { contains: q } }, { phone: { contains: q } }] }),
+    ...(q && { OR: [{ name: like(q) }, { username: like(q) }, { phone: like(q) }] }),
   };
 
   let selected = selectedId ? await db.socialContact.findUnique({ where: { id: selectedId }, include: { channel: true, customer: true } }) : null;

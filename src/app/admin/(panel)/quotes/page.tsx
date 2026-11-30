@@ -18,6 +18,7 @@ import { FilterMenu } from "@/components/admin/filter-menu";
 import { ActionModal } from "@/components/admin/action-modal";
 import { cx, Field, PageHeader, Select, Table } from "@/components/ui";
 import { QUOTE_SOURCES, QuoteFields } from "./quote-fields";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Quote Requests" };
 
@@ -48,7 +49,7 @@ export default async function QuotesPage({ searchParams }: PageProps<"/admin/quo
   const where: Prisma.QuoteRequestWhereInput = {
     ...(tab !== "all" && { status: tab }),
     ...(source && { source }),
-    ...(q && { OR: [{ name: { contains: q } }, { phone: { contains: q } }, { subject: { contains: q } }] }),
+    ...(q && { OR: [{ name: like(q) }, { phone: like(q) }, { subject: like(q) }] }),
   };
 
   const monthStart = new Date();

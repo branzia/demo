@@ -12,6 +12,7 @@ import { ContactAvatar, contactHandle, mediaPreview, Pager, SourceIcon } from "@
 import { NavSelect, SearchBox } from "@/components/admin/social-client";
 import { ago } from "@/components/admin/time";
 import { CommentActions, ProtectionPanel } from "./comment-client";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Comments" };
 
@@ -57,7 +58,7 @@ export default async function CommentsPage({ searchParams }: PageProps<"/admin/i
   const base: Prisma.SocialCommentWhereInput = {
     ...(source !== "all" && { channel: { source } }),
     ...(mediaFilter && { providerMediaId: mediaFilter }),
-    ...(q && { OR: [{ text: { contains: q } }, { fromName: { contains: q } }] }),
+    ...(q && { OR: [{ text: like(q) }, { fromName: like(q) }] }),
   };
   const forTab = (t: Tab): Prisma.SocialCommentWhereInput => {
     if (t === "needs_reply") return { ...base, status: "new" };

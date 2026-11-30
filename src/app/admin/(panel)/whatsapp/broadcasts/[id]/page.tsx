@@ -20,6 +20,7 @@ import { card } from "@/components/admin/social";
 import { AudienceSummary, MessagePreview, ToneBadge } from "@/components/admin/whatsapp";
 import { ago } from "@/components/admin/time";
 import { AutoRefresh, SavedToast, WhenFields } from "./view-client";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Broadcast" };
 
@@ -75,7 +76,7 @@ export default async function BroadcastPage({ params, searchParams }: PageProps<
   const where: Prisma.WhatsAppCampaignRecipientWhereInput = {
     campaignId: c.id,
     ...(statusFilter && statusFilter in RECIPIENT_STATUS && { status: statusFilter }),
-    ...(q && { OR: [...(digits ? [{ phoneE164: { contains: digits } }] : []), { contact: { name: { contains: q } } }] }),
+    ...(q && { OR: [...(digits ? [{ phoneE164: like(digits) }] : []), { contact: { name: like(q) } }] }),
   };
   const [recipients, recipientTotal] = started
     ? await Promise.all([

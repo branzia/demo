@@ -11,6 +11,7 @@ import { toggleCoupon } from "@/modules/coupons/admin-actions";
 import { ActionModal } from "@/components/admin/action-modal";
 import { TablePagination, TableSearch } from "@/components/admin/list-toolbar";
 import { ButtonLink, cx, PageHeader, Table } from "@/components/ui";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Coupons" };
 
@@ -29,7 +30,7 @@ export default async function CouponsPage({ searchParams }: PageProps<"/admin/co
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const perPage = [10, 25, 50].includes(Number(sp.perPage)) ? Number(sp.perPage) : 10;
   const page = Math.max(1, Number(sp.page) || 1);
-  const where: Prisma.CouponWhereInput = q ? { OR: [{ code: { contains: q } }, { description: { contains: q } }] } : {};
+  const where: Prisma.CouponWhereInput = q ? { OR: [{ code: like(q) }, { description: like(q) }] } : {};
 
   const [coupons, total, categories] = await Promise.all([
     db.coupon.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * perPage, take: perPage }),

@@ -11,6 +11,7 @@ import { StatTile } from "@/components/admin/stat-tile";
 import { AvatarWithSource, contactHandle, Pager } from "@/components/admin/social";
 import { NavSelect, SearchBox } from "@/components/admin/social-client";
 import { ago, daysAgo } from "@/components/admin/time";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Contacts" };
 
@@ -37,7 +38,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/admin/i
   const where: Prisma.SocialContactWhereInput = {
     ...byFilter[filter],
     ...(tagged && { id: { in: tagged } }),
-    ...(q && { OR: [{ name: { contains: q } }, { username: { contains: q } }, { phone: { contains: q } }] }),
+    ...(q && { OR: [{ name: like(q) }, { username: like(q) }, { phone: like(q) }] }),
   };
 
   const [contacts, total, stats, allTags] = await Promise.all([

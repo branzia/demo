@@ -18,6 +18,7 @@ import { FilterMenu } from "@/components/admin/filter-menu";
 import { ActionModal } from "@/components/admin/action-modal";
 import { RowCheckbox, SelectAll } from "@/components/admin/select-all";
 import { Checkbox, cx, Field, PageHeader, Select, Table, Textarea } from "@/components/ui";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -78,7 +79,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       f.delivery ? { deliveryMethod: f.delivery } : {},
       f.cod ? { paymentMethod: "cod", paymentStatus: "pending", status: { not: "cancelled" } } : {},
       f.quote ? { hasQuote: true } : {},
-      q ? { OR: [{ number: { contains: q } }, { customerName: { contains: q } }, { phone: { contains: q } }, { company: { contains: q } }] } : {},
+      q ? { OR: [{ number: like(q) }, { customerName: like(q) }, { phone: like(q) }, { company: like(q) }] } : {},
     ],
   };
 

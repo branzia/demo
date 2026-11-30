@@ -10,6 +10,7 @@ import { StatRow } from "@/components/admin/stat-tile";
 import { Tabs } from "@/components/admin/tabs";
 import { TablePagination, TableSearch } from "@/components/admin/list-toolbar";
 import { cx, PageHeader, Table } from "@/components/ui";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -31,14 +32,14 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
   const perPage = [10, 25, 50].includes(Number(sp.perPage)) ? Number(sp.perPage) : 10;
   const page = Math.max(1, Number(sp.page) || 1);
 
-  // Customers with more than one order (MySQL can't filter on a relation count directly in Prisma).
+  // Customers with more than one order (Prisma can't filter on a relation count directly).
   const repeatRows = await db.order.groupBy({ by: ["customerId"], where: { customerId: { not: null } }, _count: true, having: { customerId: { _count: { gt: 1 } } } });
   const repeatIds = repeatRows.map((r) => r.customerId!);
 
   const where: Prisma.CustomerWhereInput = {
     AND: [
       tab === "repeat" ? { id: { in: repeatIds } } : TABS[tab].where,
-      q ? { OR: [{ name: { contains: q } }, { phone: { contains: q } }, { email: { contains: q } }, { company: { contains: q } }] } : {},
+      q ? { OR: [{ name: like(q) }, { phone: like(q) }, { email: like(q) }, { company: like(q) }] } : {},
     ],
   };
 

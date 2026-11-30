@@ -15,6 +15,7 @@ import { Tabs } from "@/components/admin/tabs";
 import { TablePagination, TableSearch } from "@/components/admin/list-toolbar";
 import { ActionModal } from "@/components/admin/action-modal";
 import { ToneBadge } from "@/components/admin/whatsapp";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Broadcasts" };
 
@@ -32,7 +33,7 @@ export default async function BroadcastsPage({ searchParams }: PageProps<"/admin
   const canEdit = can(admin, "whatsapp.edit");
   const canDelete = can(admin, "whatsapp.delete");
 
-  const where: Prisma.WhatsAppCampaignWhereInput = { ...(tab !== "all" && { status: tab }), ...(q && { name: { contains: q } }) };
+  const where: Prisma.WhatsAppCampaignWhereInput = { ...(tab !== "all" && { status: tab }), ...(q && { name: like(q) }) };
   const [rows, total, all, sendingCount, scheduledCount] = await Promise.all([
     db.whatsAppCampaign.findMany({ where, include: { template: { select: { name: true, language: true } } }, orderBy: { createdAt: "desc" }, skip: (page - 1) * perPage, take: perPage }),
     db.whatsAppCampaign.count({ where }),

@@ -7,9 +7,8 @@
  */
 import "dotenv/config";
 import { createHash } from "node:crypto";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../../src/generated/prisma/client";
-import { databaseConfig } from "../../src/lib/db-config";
+import { databaseAdapter } from "../../src/lib/db-config";
 import { hashPassword, randomPassword } from "../../src/lib/auth/tokens";
 import { DEFAULT_ROLES, OWNER_ROLE } from "../../src/modules/team/permissions";
 import { seedDemoSales } from "./demo-sales";
@@ -28,7 +27,7 @@ import {
   type DemoProduct,
 } from "./demo-catalog";
 
-const db = new PrismaClient({ adapter: new PrismaMariaDb(databaseConfig()) });
+const db = new PrismaClient({ adapter: databaseAdapter() });
 const withDemo = process.argv.includes("--demo");
 
 

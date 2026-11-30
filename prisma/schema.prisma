@@ -1,4 +1,4 @@
-// Branzia Store — database schema (MySQL 8).
+// Branzia Store — database schema (PostgreSQL).
 // Money is Decimal(10,2) in rupees. Second-language text lives in `translations`
 // JSON: { "<locale>": { "name": "...", "description": "..." } }.
 
@@ -8,7 +8,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 // ───────────────────────── Team (admin users) ─────────────────────────
@@ -110,7 +110,7 @@ model OtpCode {
   id        Int      @id @default(autoincrement())
   phone     String   @db.VarChar(15)
   codeHash  String   @db.VarChar(255)
-  attempts  Int      @default(0) @db.UnsignedTinyInt
+  attempts  Int      @default(0)
   expiresAt DateTime
   createdAt DateTime @default(now())
 
@@ -142,7 +142,7 @@ model DeviceToken {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([adminId, token(length: 191)])
+  @@unique([adminId, token])
   @@map("device_tokens")
 }
 
@@ -283,7 +283,7 @@ model ProductVariant {
   mrp         Decimal? @db.Decimal(10, 2)
   /// null = stock not tracked (made to order)
   stockQty    Int?
-  weightGrams Int?     @db.UnsignedInt
+  weightGrams Int?    
   image       String?  @db.VarChar(500)
   isAvailable Boolean  @default(true)
   sortOrder   Int      @default(0)
@@ -370,8 +370,8 @@ model Coupon {
   minOrder       Decimal?   @db.Decimal(10, 2)
   categoryIds    Json?
   firstOrderOnly Boolean    @default(false)
-  perCustomer    Int?       @db.UnsignedInt
-  usageLimit     Int?       @db.UnsignedInt
+  perCustomer    Int?      
+  usageLimit     Int?      
   startsAt       DateTime?  @db.Date
   expiresAt      DateTime?  @db.Date
   isActive       Boolean    @default(true)
@@ -456,7 +456,7 @@ model Order {
   courierCharge      Decimal?             @db.Decimal(10, 2)
   courierLabelUrl    String?              @db.VarChar(500)
   courierTrackingUrl String?              @db.VarChar(500)
-  courierAttempts    Int                  @default(0) @db.UnsignedSmallInt
+  courierAttempts    Int                  @default(0)
   /// web | app | instagram | facebook | whatsapp | admin
   source             String               @default("web") @db.VarChar(20)
   adminNotes         String?              @db.Text
@@ -488,7 +488,7 @@ model OrderItem {
   sku         String?  @db.VarChar(64)
   summary     String?  @db.VarChar(1000)
   notes       String?  @db.Text
-  quantity    Int      @default(1) @db.UnsignedInt
+  quantity    Int      @default(1)
   /// unit price after quantity discount and add-ons; null = quote item
   unitPrice   Decimal? @db.Decimal(10, 2)
   /// line total; null = quote item
@@ -588,7 +588,7 @@ model Testimonial {
   name      String    @db.VarChar(120)
   location  String?   @db.VarChar(120)
   message   String    @db.Text
-  rating    Int       @default(5) @db.UnsignedTinyInt
+  rating    Int       @default(5)
   photo     String?   @db.VarChar(500)
   givenOn   DateTime? @db.Date
   sortOrder Int       @default(0)
@@ -702,7 +702,7 @@ model SocialContact {
   /// start of the 24-hour messaging window
   lastInboundAt      DateTime?
   lastMessageAt      DateTime?
-  unreadCount        Int             @default(0) @db.UnsignedInt
+  unreadCount        Int             @default(0)
   lastMessagePreview String?         @db.VarChar(200)
   messages           SocialMessage[]
   comments           SocialComment[]
@@ -779,11 +779,11 @@ model Automation {
   productId     Int?
   product       Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
   createQuote   Boolean          @default(false)
-  priority      Int              @default(0) @db.UnsignedInt
+  priority      Int              @default(0)
   /// draft | active | paused
   status        String           @default("active") @db.VarChar(10)
   oncePerUser   Boolean          @default(false)
-  runsCount     Int              @default(0) @db.UnsignedInt
+  runsCount     Int              @default(0)
   lastRunAt     DateTime?
   rules         AutomationRule[]
   runs          AutomationRun[]
@@ -801,7 +801,7 @@ model AutomationRule {
   automationId       Int
   automation         Automation      @relation(fields: [automationId], references: [id], onDelete: Cascade)
   name               String?         @db.VarChar(191)
-  position           Int             @default(0) @db.UnsignedInt
+  position           Int             @default(0)
   matchAny           Boolean         @default(false)
   keywords           Json?
   publicReplyEnabled Boolean         @default(false)
@@ -976,13 +976,13 @@ model WhatsAppCampaign {
   completedAt     DateTime?
   createdById     Int?
   createdBy       Admin?                      @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  recipientsCount Int                         @default(0) @db.UnsignedInt
-  sentCount       Int                         @default(0) @db.UnsignedInt
-  deliveredCount  Int                         @default(0) @db.UnsignedInt
-  readCount       Int                         @default(0) @db.UnsignedInt
-  failedCount     Int                         @default(0) @db.UnsignedInt
-  skippedCount    Int                         @default(0) @db.UnsignedInt
-  repliesCount    Int                         @default(0) @db.UnsignedInt
+  recipientsCount Int                         @default(0)
+  sentCount       Int                         @default(0)
+  deliveredCount  Int                         @default(0)
+  readCount       Int                         @default(0)
+  failedCount     Int                         @default(0)
+  skippedCount    Int                         @default(0)
+  repliesCount    Int                         @default(0)
   /// before tax
   estimatedCost   Decimal                     @default(0) @db.Decimal(12, 4)
   /// before tax, billable messages only
@@ -1024,7 +1024,7 @@ model WhatsAppCampaignRecipient {
   phoneE164       String                  @db.VarChar(16)
   status          WhatsAppRecipientStatus @default(pending)
   wamid           String?                 @unique @db.VarChar(191)
-  attempts        Int                     @default(0) @db.UnsignedTinyInt
+  attempts        Int                     @default(0)
   nextAttemptAt   DateTime?
   queuedAt        DateTime?
   errorCode       String?                 @db.VarChar(20)
@@ -1071,7 +1071,7 @@ model WhatsAppDailySpend {
   id              Int      @id @default(autoincrement())
   day             DateTime @db.Date
   pricingCategory String   @db.VarChar(40)
-  volume          Int      @default(0) @db.UnsignedInt
+  volume          Int      @default(0)
   cost            Decimal  @default(0) @db.Decimal(12, 4)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

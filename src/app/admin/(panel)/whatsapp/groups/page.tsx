@@ -8,6 +8,7 @@ import { deleteGroup, saveGroup } from "@/modules/whatsapp/admin-actions";
 import { Field, Input, PageHeader, Table, Textarea } from "@/components/ui";
 import { TableSearch } from "@/components/admin/list-toolbar";
 import { ActionModal } from "@/components/admin/action-modal";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Groups" };
 
@@ -32,7 +33,7 @@ export default async function GroupsPage({ searchParams }: PageProps<"/admin/wha
   const q = typeof (await searchParams).q === "string" ? String((await searchParams).q).trim() : "";
   const canEdit = can(admin, "whatsapp.edit");
   const canDelete = can(admin, "whatsapp.delete");
-  const groups = await db.whatsAppGroup.findMany({ where: q ? { name: { contains: q } } : {}, orderBy: { name: "asc" }, include: { _count: { select: { contacts: true } } } });
+  const groups = await db.whatsAppGroup.findMany({ where: q ? { name: like(q) } : {}, orderBy: { name: "asc" }, include: { _count: { select: { contacts: true } } } });
   const eligibleCounts = await Promise.all(groups.map((g) => db.whatsAppContact.count({ where: { groups: { some: { id: g.id } }, consentStatus: "opted_in", isInvalid: false } })));
 
   return (

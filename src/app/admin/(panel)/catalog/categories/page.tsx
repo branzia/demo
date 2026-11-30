@@ -9,6 +9,7 @@ import { ClusterLayout, CATALOG_NAV } from "@/components/admin/cluster-nav";
 import { StatRow } from "@/components/admin/stat-tile";
 import { TableSearch } from "@/components/admin/list-toolbar";
 import { Badge, ButtonLink, PageHeader, Table } from "@/components/ui";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Categories" };
 
@@ -17,7 +18,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/admin
   const q = String((await searchParams).q ?? "").trim();
   const [categories, hidden, products] = await Promise.all([
     db.category.findMany({
-      where: q ? { name: { contains: q } } : {},
+      where: q ? { name: like(q) } : {},
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       include: { _count: { select: { products: true } } },
     }),

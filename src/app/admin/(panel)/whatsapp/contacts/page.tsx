@@ -30,6 +30,7 @@ import { RowCheckbox, SelectAll } from "@/components/admin/select-all";
 import { ToneBadge } from "@/components/admin/whatsapp";
 import { ago } from "@/components/admin/time";
 import { ContactFields, ImportFields } from "./contact-fields";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Contacts" };
 
@@ -59,7 +60,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/admin/w
   const where: Prisma.WhatsAppContactWhereInput = {
     AND: [
       TABS[tab].where,
-      q ? { OR: [{ name: { contains: q } }, ...(digits.length >= 3 ? [{ phoneE164: { contains: digits } }] : [])] } : {},
+      q ? { OR: [{ name: like(q) }, ...(digits.length >= 3 ? [{ phoneE164: like(digits) }] : [])] } : {},
       group ? { groups: { some: { id: group } } } : {},
       consent && consent in CONSENT ? { consentStatus: consent } : {},
       invalid === "1" ? { isInvalid: true } : invalid === "0" ? { isInvalid: false } : {},

@@ -14,6 +14,7 @@ import { InfoModal } from "@/components/admin/info-modal";
 import { ActButton } from "@/components/admin/social-client";
 import { MessagePreview, ToneBadge } from "@/components/admin/whatsapp";
 import { ago } from "@/components/admin/time";
+import { like } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Templates" };
 
@@ -26,7 +27,7 @@ export default async function TemplatesPage({ searchParams }: PageProps<"/admin/
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const status = typeof sp.status === "string" && sp.status in STATUS_FILTER ? sp.status : "";
   const category = typeof sp.category === "string" && sp.category in TEMPLATE_CATEGORIES ? sp.category : "";
-  const where: Prisma.WhatsAppTemplateWhereInput = { ...(q && { name: { contains: q } }), ...(status && { status }), ...(category && { category }) };
+  const where: Prisma.WhatsAppTemplateWhereInput = { ...(q && { name: like(q) }), ...(status && { status }), ...(category && { category }) };
   const templates = await db.whatsAppTemplate.findMany({ where, orderBy: { name: "asc" } });
 
   return (
