@@ -16,3 +16,12 @@ export function ago(date: Date, now = new Date()): string {
   }
   return s < 10 ? "just now" : `${s} seconds ago`;
 }
+
+/** "in 5 hours", for times in the future. */
+export function until(date: Date, now = new Date()): string {
+  const past = ago(new Date(now.getTime() - (date.getTime() - now.getTime())), now);
+  return past === "just now" ? "in a moment" : `in ${past.replace(/ ago$/, "")}`;
+}
+
+/** Midnight-independent "n days ago" for date filters. */
+export const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);

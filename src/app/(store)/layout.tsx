@@ -8,8 +8,10 @@ import { getLocale, getTranslator, pick } from "@/modules/storefront/i18n";
 import { POLICY_KINDS, pairs, telLink, waNumber } from "@/modules/storefront/content";
 import { BrandStyle } from "@/components/brand-style";
 import { StoreHeader } from "@/components/store/store-header";
+import { NewsletterForm } from "@/components/store/newsletter-form";
 import { WaChat } from "@/components/store/wa-chat";
 import { FacebookIcon, InstagramIcon, YouTubeIcon } from "@/components/store/icons";
+import { storeTw } from "@/components/store/tw";
 
 const appUrl = () => process.env.APP_URL?.replace(/\/+$/, "") || "http://localhost:3000";
 
@@ -31,9 +33,9 @@ function StoreBrand({ name, logo, sub, light }: { name: string; logo: string | n
     return <img src={logo} alt={name} />;
   }
   return (
-    <span className={light ? "brand light" : undefined} style={{ display: "grid" }}>
-      <span className="brand-name">{name}</span>
-      {sub && <span className="brand-sub">{sub}</span>}
+    <span className={storeTw(light ? "brand light" : undefined)}>
+      <span className={storeTw("brand-name")}>{name}</span>
+      {sub && <span className={storeTw("brand-sub")}>{sub}</span>}
     </span>
   );
 }
@@ -78,12 +80,12 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
   ].filter(Boolean) as { href: string; cls: string; label: string; icon: React.ReactNode }[];
 
   return (
-    <div className={loc.alt ? "store alt-lang" : "store"} lang={loc.locale}>
+    <div className={storeTw(loc.alt ? "store alt-lang" : "store")} lang={loc.locale}>
       <BrandStyle settings={s} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <div className="topbar">
-        <div className="wrap">
+      <div className={storeTw("topbar")}>
+        <div className={storeTw("wrap")}>
           <span>{s.topbar_text}</span>
           {s.mobile && <a href={telLink(s.mobile)}>📞 {s.mobile}</a>}
         </div>
@@ -99,20 +101,36 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
         mega={{ categories: menu, t: pick(t, ["mm_categories", "mm_count", "mm_view_cat", "mm_shop_all", "mm_empty", "mm_promo", "from", "get_quote"]) }}
       />
 
-      <main id="main" style={{ flex: 1 }}>
+      <main id="main" className={storeTw("flex-1")}>
         {children}
       </main>
 
-      <footer className="footer">
-        <div className="wrap foot-grid">
+      <footer className={storeTw("footer")}>
+        <div className={storeTw("wrap footer-newsletter")}>
+          <div className={storeTw("footer-newsletter-copy")}>
+            <p className={storeTw("footer-newsletter-eyebrow")}>{t("newsletter_eyebrow")}</p>
+            <h2>{t("newsletter_title")}</h2>
+            <p>{t("newsletter_description")}</p>
+          </div>
+          <NewsletterForm
+            copy={pick(t, [
+              "newsletter_email",
+              "newsletter_submit",
+              "newsletter_pending",
+              "newsletter_consent",
+              "newsletter_privacy",
+            ])}
+          />
+        </div>
+        <div className={storeTw("wrap foot-grid")}>
           <div>
             <StoreBrand name={s.store_name} logo={null} light />
             {s.footer_text && <p>{s.footer_text}</p>}
-            {s.gstin && <p className="small">GSTIN {s.gstin}</p>}
+            {s.gstin && <p className={storeTw("small")}>GSTIN {s.gstin}</p>}
             {social.length > 0 && (
-              <div className="social on-dark">
+              <div className={storeTw("social on-dark")}>
                 {social.map((x) => (
-                  <a key={x.cls} href={x.href} target="_blank" rel="noopener" className={x.cls} aria-label={x.label} title={x.label}>
+                  <a key={x.cls} href={x.href} target="_blank" rel="noopener" className={storeTw(x.cls)} aria-label={x.label} title={x.label}>
                     {x.icon}
                   </a>
                 ))}
@@ -149,8 +167,8 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
           </div>
           <div>
             <h4>{t("foot_visit")}</h4>
-            {s.address && <p className="small" style={{ whiteSpace: "pre-line" }}>{s.address}</p>}
-            <p className="small">
+            {s.address && <p className={storeTw("small whitespace-pre-line")}>{s.address}</p>}
+            <p className={storeTw("small")}>
               {[s.mobile, s.office_phone].filter(Boolean).map((p) => (
                 <span key={p}>
                   <a href={telLink(p)}>{p}</a>
@@ -159,10 +177,10 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
               ))}
               {s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}
             </p>
-            {s.shop_hours && <p className="small">{s.shop_hours}</p>}
+            {s.shop_hours && <p className={storeTw("small")}>{s.shop_hours}</p>}
           </div>
         </div>
-        <div className="wrap copy">
+        <div className={storeTw("wrap copy")}>
           <span>
             © {new Date().getFullYear()} {s.store_name}. {t("copy_rights")}
           </span>

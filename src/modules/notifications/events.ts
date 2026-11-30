@@ -22,7 +22,9 @@ export type ShopEvent =
   | { type: "order.paid_after_cancel"; orderId: number }
   | { type: "proof.reply"; orderId: number; approved: boolean; comment: string | null }
   | { type: "quote.new"; quoteId: number }
-  | { type: "customer.welcome"; customerId: number };
+  | { type: "customer.welcome"; customerId: number }
+  | { type: "social.comment"; commentId: number }
+  | { type: "social.message"; messageId: number; payload: string | null };
 
 export const EVENT_JOB = "event";
 
@@ -125,6 +127,12 @@ export async function handleEvent(e: ShopEvent): Promise<void> {
       break;
     case "customer.welcome":
       steps.push(() => welcomeEmail(e.customerId));
+      break;
+    case "social.comment":
+      steps.push(async () => (await import("@/modules/social/engine")).handleComment(e.commentId));
+      break;
+    case "social.message":
+      steps.push(async () => (await import("@/modules/social/engine")).handleMessage(e.messageId, e.payload));
       break;
   }
 

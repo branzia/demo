@@ -1,18 +1,31 @@
 /**
  * Seed the database.
  *   npx prisma db seed              → roles + first Owner admin (empty store)
- *   npx prisma db seed -- --demo    → also the demo catalogue, coupons and testimonials
- *   npx prisma db seed -- --demo --fresh  → replace the catalogue, customers and orders with a new demo
+ *   npx prisma db seed -- --demo    → also the demo catalogue, sales, newsletter, Instagram and content records
+ *   npx prisma db seed -- --demo --fresh  → replace the catalogue, customers, sales and demo newsletter records
  * Safe to run again: existing roles/admins are kept and the demo is skipped if products exist.
  */
 import "dotenv/config";
+import { createHash } from "node:crypto";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { databaseConfig } from "../../src/lib/db-config";
 import { hashPassword, randomPassword } from "../../src/lib/auth/tokens";
 import { DEFAULT_ROLES, OWNER_ROLE } from "../../src/modules/team/permissions";
 import { seedDemoSales } from "./demo-sales";
-import { DEMO_ATTRIBUTES, DEMO_CATALOG, DEMO_COMBOS, DEMO_COUPONS, DEMO_TESTIMONIALS, demoPhotos, slugify, type DemoProduct } from "./demo-catalog";
+import { clearDemoSocial, seedDemoSocial } from "./demo-social";
+import {
+  DEMO_ATTRIBUTES,
+  DEMO_CATALOG,
+  DEMO_COMBOS,
+  DEMO_COUPONS,
+  DEMO_IMAGE_CDN,
+  DEMO_NEWSLETTER_SUBSCRIBERS,
+  DEMO_TESTIMONIALS,
+  demoPhotos,
+  slugify,
+  type DemoProduct,
+} from "./demo-catalog";
 
 const db = new PrismaClient({ adapter: new PrismaMariaDb(databaseConfig()) });
 const withDemo = process.argv.includes("--demo");
@@ -50,7 +63,25 @@ function combinations(options: { name: string; values: string[] }[]): Record<str
 
 async function seedDemo() {
   if ((await db.product.count()) > 0) {
-    console.log("• Products already exist, skipping the demo catalogue.");
+    const demoProducts = DEMO_CATALOG.flatMap((category) => category.products);
+    const staleImages = await db.product.findMany({
+      where: {
+        slug: { in: demoProducts.map((product) => slugify(product.name)) },
+        image: { startsWith: `${DEMO_IMAGE_CDN}/` },
+      },
+      select: { slug: true },
+    });
+    const demoBySlug = new Map(demoProducts.map((product) => [slugify(product.name), product]));
+    for (const { slug } of staleImages) {
+      const product = demoBySlug.get(slug);
+      if (!product) continue;
+      const photos = demoPhotos(product);
+      await db.product.update({
+        where: { slug },
+        data: { image: photos[0], gallery: photos.slice(1) },
+      });
+    }
+    console.log(`• Products already exist, skipping the demo catalogue; refreshed ${staleImages.length} old demo image link(s).`);
     return;
   }
 
@@ -114,6 +145,27 @@ async function seedDemo() {
   );
 }
 
+async function seedDemoNewsletter() {
+  const now = Date.now();
+  const data = DEMO_NEWSLETTER_SUBSCRIBERS.map((subscriber) => {
+    const consentAt = new Date(now - subscriber.consentDaysAgo * 24 * 60 * 60 * 1000);
+    return {
+      email: subscriber.email,
+      status: subscriber.status,
+      consentAt,
+      unsubscribedAt: subscriber.status === "UNSUBSCRIBED"
+        ? new Date(now - (subscriber.unsubscribeDaysAgo ?? subscriber.consentDaysAgo) * 24 * 60 * 60 * 1000)
+        : null,
+      source: "demo_seed",
+    };
+  });
+  await db.newsletterSubscriber.createMany({
+    data,
+    skipDuplicates: true,
+  });
+  console.log(`• Demo newsletter: ${DEMO_NEWSLETTER_SUBSCRIBERS.length} sample subscriber records.`);
+}
+
 async function createProduct(
   categoryId: number,
   p: DemoProduct,
@@ -136,12 +188,12 @@ async function createProduct(
   });
 
   const combos = combinations(p.options ?? []);
+  const productCode = createHash("sha256").update(slug).digest("hex").slice(0, 8).toUpperCase();
   const variants = combos.map((combo, i) => {
     const extra = (p.options ?? []).reduce((sum, opt) => sum + (opt.add?.[combo[opt.name]] ?? 0), 0);
     const price = p.quote ? null : p.price + extra;
-    const code = Object.values(combo).map((v) => v.replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase());
     return {
-      sku: [slug.toUpperCase().slice(0, 12), ...code].join("-").slice(0, 64),
+      sku: `${slug.toUpperCase().slice(0, 40)}-${productCode}-${String(i + 1).padStart(3, "0")}`,
       options: combo,
       price,
       mrp: price && p.mrp ? Math.round(price * p.mrp) : null,
@@ -180,6 +232,7 @@ async function createProduct(
 
 /** --fresh: remove the catalogue, customers and sales so the demo can be seeded again. Team, roles and settings stay. */
 async function clearStore() {
+  await clearDemoSocial(db);
   await db.orderStatusHistory.deleteMany();
   await db.orderProof.deleteMany();
   await db.orderItem.deleteMany();
@@ -196,7 +249,8 @@ async function clearStore() {
   await db.attribute.deleteMany();
   await db.coupon.deleteMany();
   await db.testimonial.deleteMany();
-  console.log("• Cleared the catalogue, customers and orders (--fresh).");
+  await db.newsletterSubscriber.deleteMany({ where: { source: "demo_seed" } });
+  console.log("• Cleared the catalogue, customers, orders and demo newsletter records (--fresh).");
 }
 
 async function main() {
@@ -205,6 +259,8 @@ async function main() {
   if (withDemo) {
     await seedDemo();
     await seedDemoSales(db);
+    await seedDemoNewsletter();
+    await seedDemoSocial(db);
   }
   else console.log("• Empty store (run with -- --demo for the demo catalogue).");
 }

@@ -599,6 +599,27 @@ model Testimonial {
   @@map("testimonials")
 }
 
+enum NewsletterSubscriberStatus {
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+model NewsletterSubscriber {
+  id             Int                        @id @default(autoincrement())
+  email          String                     @unique @db.VarChar(191)
+  status         NewsletterSubscriberStatus @default(SUBSCRIBED)
+  consentAt      DateTime                   @default(now())
+  unsubscribedAt DateTime?
+  /// website_footer | demo_seed
+  source         String                     @default("website_footer") @db.VarChar(32)
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  @@index([status, consentAt])
+  @@index([createdAt])
+  @@map("newsletter_subscribers")
+}
+
 /// Key/value store for everything the shop owner changes in Admin → Settings.
 /// API keys stay in .env, never here.
 model Setting {

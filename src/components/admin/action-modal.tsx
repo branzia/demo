@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import type { FormState } from "@/modules/team/schemas";
 import { Alert, Button, cx, type ButtonVariant } from "@/components/ui";
 
@@ -149,19 +149,29 @@ export function ActionModal({
   );
 }
 
-/** Show a success notification. It lives in <Toaster/> (admin shell), so it survives the trigger unmounting. */
-export function showToast(text: string) {
-  window.dispatchEvent(new CustomEvent("admin-toast", { detail: text }));
+export type ToastTone = "success" | "warning" | "danger";
+
+/** Show a notification. It lives in <Toaster/> (admin shell), so it survives the trigger unmounting. */
+export function showToast(text: string, tone: ToastTone = "success") {
+  window.dispatchEvent(new CustomEvent("admin-toast", { detail: { text, tone } }));
 }
+
+const TOAST_ICON = {
+  success: <CheckCircleIcon className="size-6 shrink-0 text-green-500" aria-hidden />,
+  warning: <ExclamationTriangleIcon className="size-6 shrink-0 text-amber-500" aria-hidden />,
+  danger: <XCircleIcon className="size-6 shrink-0 text-red-500" aria-hidden />,
+};
 
 /** Filament-style success notifications, top right. Mounted once in the admin shell. */
 export function Toaster() {
-  const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
+  const [toasts, setToasts] = useState<{ id: number; text: string; tone: ToastTone }[]>([]);
   useEffect(() => {
     const onToast = (e: Event) => {
       const id = Date.now() + Math.random();
-      setToasts((t) => [...t, { id, text: (e as CustomEvent<string>).detail }]);
-      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
+      const d = (e as CustomEvent<string | { text: string; tone: ToastTone }>).detail;
+      const toast = typeof d === "string" ? { text: d, tone: "success" as const } : d;
+      setToasts((t) => [...t, { id, ...toast }]);
+      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), toast.tone === "success" ? 4000 : 7000);
     };
     window.addEventListener("admin-toast", onToast);
     return () => window.removeEventListener("admin-toast", onToast);
@@ -171,7 +181,7 @@ export function Toaster() {
     <div className="fixed right-4 top-4 z-[60] space-y-3">
       {toasts.map((t) => (
         <div key={t.id} role="status" className="flex w-80 items-start gap-3 rounded-xl bg-white p-4 shadow-lg ring-1 ring-gray-950/5">
-          <CheckCircleIcon className="size-6 shrink-0 text-green-500" aria-hidden />
+          {TOAST_ICON[t.tone]}
           <p className="flex-1 text-sm font-medium text-gray-950">{t.text}</p>
           <button type="button" onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))} className="text-gray-400 hover:text-gray-500" aria-label="Close">
             <XMarkIcon className="size-5" />

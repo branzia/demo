@@ -483,18 +483,35 @@ export const DEMO_TESTIMONIALS = [
   { name: "Mohammed F.", location: "Mumbai", rating: 5, message: "Paid cash on delivery, tracked the order the whole way, and the sneakers are great quality." },
 ];
 
+export type DemoNewsletterSubscriber = {
+  email: string;
+  status: "SUBSCRIBED" | "UNSUBSCRIBED";
+  consentDaysAgo: number;
+  unsubscribeDaysAgo?: number;
+};
+
+export const DEMO_NEWSLETTER_SUBSCRIBERS: DemoNewsletterSubscriber[] = [
+  { email: "asha.newsletter@example.com", status: "SUBSCRIBED" as const, consentDaysAgo: 3 },
+  { email: "kiran.newsletter@example.com", status: "SUBSCRIBED" as const, consentDaysAgo: 12 },
+  { email: "meera.newsletter@example.com", status: "SUBSCRIBED" as const, consentDaysAgo: 26 },
+  { email: "arjun.newsletter@example.com", status: "UNSUBSCRIBED" as const, consentDaysAgo: 40, unsubscribeDaysAgo: 21 },
+];
+
 export const slugify = (s: string) =>
   s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** Where a demo photo is saved locally, relative to public/. */
 export const demoPhotoFile = (p: DemoProduct, n: number) => `demo/products/${slugify(p.name)}-${n}.webp`;
 
-/** Photo URLs for a demo product: the downloaded copy in public/ when present, else the dummyjson CDN. */
+/** Local photo URLs for a demo product. Run `npm run demo:images` if any file is missing. */
 export function demoPhotos(p: DemoProduct): string[] {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const fs = require("node:fs") as typeof import("node:fs");
   return Array.from({ length: p.photos ?? 1 }, (_, i) => {
     const file = demoPhotoFile(p, i + 1);
-    return fs.existsSync(`public/${file}`) ? `/${file}` : encodeURI(`${DEMO_IMAGE_CDN}/${p.photo}/${i + 1}.webp`);
+    if (!fs.existsSync(`public/${file}`)) {
+      throw new Error(`Missing demo photo for "${p.name}": public/${file}. Run npm run demo:images.`);
+    }
+    return `/${file}`;
   });
 }

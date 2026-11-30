@@ -52,7 +52,7 @@ export const SETTING_DEFAULTS = {
   whatsapp_topics: "Product question | Hi, I have a question about a product: \nReturns & refunds | Hi, I'd like help with a return for order \nTrack my order | Hi, I'd like to know the status of my order. Order ID: \nSomething else | Hi, ",
   policy_shipping: "Orders are packed and dispatched within 1–3 working days.\n\n**Store pickup:** free, at our shop.\n**Local delivery:** within the city, for a small charge shown at checkout.\n**Courier:** anywhere in India. Charges depend on weight and pincode and are shown at checkout.",
   policy_refund: "Not happy with your purchase? Return most items within 7 days of delivery, unused and in their original packaging, and we will refund or exchange them.\n\nFor hygiene reasons, opened beauty products and groceries cannot be returned unless they arrive damaged or wrong. Engraved items cannot be returned unless faulty.\n\nRefunds go back to the original payment method within 5–7 working days of us receiving the item.",
-  policy_privacy: "We collect only the details needed to process your order: name, phone, email, address and GSTIN. We use them to contact you about your order and do not sell or share them, except with couriers for delivery and our payment provider.\n\nCard and UPI payments are handled entirely by the payment provider and never reach our servers.\n\n**Instagram & Facebook:** when you comment on or message our pages, we store that message and your public profile name so we can reply. To have it deleted, message us or remove our app from your Facebook/Instagram settings.",
+  policy_privacy: "We collect only the details needed to process your order: name, phone, email, address and GSTIN. We use them to contact you about your order and do not sell or share them, except with couriers for delivery and our payment provider.\n\n**Newsletter:** if you sign up, we store your email address, consent time and subscription status to send new-arrival and offer updates. We do not add you to the list without your consent. You can unsubscribe at any time using the link in a newsletter email; we retain your unsubscribe status so we do not contact you again.\n\nCard and UPI payments are handled entirely by the payment provider and never reach our servers.\n\n**Instagram & Facebook:** when you comment on or message our pages, we store that message and your public profile name so we can reply. To have it deleted, message us or remove our app from your Facebook/Instagram settings.",
   policy_terms: "Prices include GST unless stated otherwise. Product colours may vary slightly from the photos. We may cancel an order if an item is out of stock or the price was shown wrongly, and will refund any amount paid.",
 
   // ── Languages ──
@@ -130,7 +130,7 @@ export const SETTING_DEFAULTS = {
   protection_enabled: false,
   protection_words: "",
   protection_hide_links: false,
-  chat_menu: [] as { title: string; payload: string }[],
+  chat_menu: [] as { title: string; reply?: string; productId?: number | null; handover?: boolean }[],
 };
 
 export type Settings = typeof SETTING_DEFAULTS;

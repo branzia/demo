@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/modules/settings/service";
 import { cancelUnpaidOnlineOrders } from "@/modules/orders/service";
 import { refreshOpenShipments } from "@/modules/shipping/service";
+import { refreshAllTokens, syncAllMedia } from "@/modules/social/channels";
 
 /**
  * Scheduled jobs. With Redis they run as BullMQ job schedulers (cron in the shop's time zone);
@@ -38,6 +39,25 @@ export const TASKS: Task[] = [
     label: "Refresh tracking of parcels on their way (in case a courier webhook was missed)",
     every: 2 * 60 * MIN,
     run: refreshOpenShipments,
+  },
+  {
+    name: "meta:refresh-tokens",
+    label: "Refresh the Instagram token before it expires",
+    every: DAY,
+    cron: "10 3 * * *",
+    async run() {
+      if (!(await getSettings()).feature_instagram) return "Instagram & Facebook switched off";
+      return refreshAllTokens();
+    },
+  },
+  {
+    name: "meta:sync-media",
+    label: "Pull the latest Instagram posts / reels and Facebook Page posts",
+    every: 60 * MIN,
+    async run() {
+      if (!(await getSettings()).feature_instagram) return "Instagram & Facebook switched off";
+      return syncAllMedia();
+    },
   },
   {
     name: "codes:prune",
