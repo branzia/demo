@@ -10,7 +10,7 @@ import { NEEDS_ACTION, ORDER_STATUS, QUOTE_STATUS } from "@/modules/orders/statu
 const TZ_OFFSET_MIN = 330; // Asia/Kolkata
 
 /** Start of the shop-local day containing `d`, as a UTC Date. */
-function startOfShopDay(d: Date): Date {
+export function startOfShopDay(d: Date): Date {
   const local = new Date(d.getTime() + TZ_OFFSET_MIN * 60_000);
   local.setUTCHours(0, 0, 0, 0);
   return new Date(local.getTime() - TZ_OFFSET_MIN * 60_000);
@@ -19,11 +19,11 @@ function addDays(d: Date, n: number) {
   return new Date(d.getTime() + n * 86_400_000);
 }
 /** Shop-local calendar fields for a UTC date. */
-function shopParts(d: Date) {
+export function shopParts(d: Date) {
   const local = new Date(d.getTime() + TZ_OFFSET_MIN * 60_000);
   return { y: local.getUTCFullYear(), m: local.getUTCMonth(), day: local.getUTCDate(), hour: local.getUTCHours() };
 }
-function shopDate(y: number, m: number, day: number) {
+export function shopDate(y: number, m: number, day: number) {
   return new Date(Date.UTC(y, m, day) - TZ_OFFSET_MIN * 60_000);
 }
 

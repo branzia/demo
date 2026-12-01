@@ -44,6 +44,8 @@ model Admin {
   notifications     AdminNotification[]
   campaigns         WhatsAppCampaign[]
   whatsappLogs      WhatsAppActivityLog[]
+  oauthCodes        OAuthCode[]
+  oauthTokens       OAuthToken[]
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
 
@@ -116,6 +118,61 @@ model OtpCode {
 
   @@index([phone])
   @@map("otp_codes")
+}
+
+// ───────────────────────── AI assistant (OAuth for /mcp/shop) ─────────────────────────
+
+/// An AI app (Claude, ChatGPT…) that registered itself to connect to the AI assistant.
+/// Public client: no secret, every sign-in uses PKCE.
+model OAuthClient {
+  id           String       @id @db.VarChar(64)
+  name         String       @db.VarChar(191)
+  /// exact redirect URIs the app registered
+  redirectUris Json
+  codes        OAuthCode[]
+  tokens       OAuthToken[]
+  createdAt    DateTime     @default(now())
+
+  @@map("oauth_clients")
+}
+
+/// One-time authorization code an admin approved on /admin/oauth/authorize (10 minutes). Hash only.
+model OAuthCode {
+  id            Int         @id @default(autoincrement())
+  codeHash      String      @unique @db.Char(64)
+  clientId      String      @db.VarChar(64)
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  adminId       Int
+  admin         Admin       @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  redirectUri   String      @db.VarChar(1000)
+  codeChallenge String      @db.VarChar(128)
+  expiresAt     DateTime
+  createdAt     DateTime    @default(now())
+
+  @@index([clientId])
+  @@index([adminId])
+  @@map("oauth_codes")
+}
+
+/// An access token (1 hour) and its refresh token (30 days). Refreshing revokes this row
+/// and issues a new one. Hashes only.
+model OAuthToken {
+  id               Int         @id @default(autoincrement())
+  clientId         String      @db.VarChar(64)
+  client           OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  adminId          Int
+  admin            Admin       @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  accessHash       String      @unique @db.Char(64)
+  accessExpiresAt  DateTime
+  refreshHash      String      @unique @db.Char(64)
+  refreshExpiresAt DateTime
+  revokedAt        DateTime?
+  lastUsedAt       DateTime?
+  createdAt        DateTime    @default(now())
+
+  @@index([clientId])
+  @@index([adminId])
+  @@map("oauth_tokens")
 }
 
 /// One-time code shown as a QR in Admin → Mobile app.
