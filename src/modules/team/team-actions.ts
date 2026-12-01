@@ -1,5 +1,6 @@
 "use server";
 
+import { DEMO_LOCKED, isDemoAdmin } from "@/lib/demo";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod";
@@ -86,6 +87,11 @@ export async function saveAdmin(adminId: number | null, _s: FormState, formData:
     return { error: "Only an Owner can give the Owner role or change an Owner." };
   }
 
+  // The shared demo login keeps its email, password, role and access.
+  if (target && isDemoAdmin(target.email)) {
+    if (data.email !== target.email || data.password || !data.isActive || data.roleId !== target.roleId) return { error: DEMO_LOCKED };
+  }
+
   if (target?.id === me.id) {
     if (!data.isActive) return { errors: { isActive: ["You can't switch off your own account"] } };
     if (me.role.isOwner && !role.isOwner) return { errors: { roleId: ["You can't remove your own Owner role"] } };
@@ -126,6 +132,7 @@ export async function deleteAdmin(adminId: number): Promise<FormState> {
   const target = await db.admin.findUnique({ where: { id: adminId }, include: { role: true } });
   if (!target) return { error: "Admin not found." };
   if (target.id === me.id) return { error: "You can't delete your own account." };
+  if (isDemoAdmin(target.email)) return { error: DEMO_LOCKED };
   if (target.role.isOwner) {
     if (!me.role.isOwner) return { error: "Only an Owner can delete an Owner." };
     const owners = await db.admin.count({ where: { isActive: true, role: { isOwner: true } } });

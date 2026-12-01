@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/auth/session";
+import { demoAdmin } from "@/lib/demo";
 import { getSettings } from "@/modules/settings/service";
 import { BrandStyle } from "@/components/brand-style";
 import { Wordmark } from "@/components/wordmark";
@@ -24,7 +25,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
           <Wordmark name={settings.store_name} logo={settings.logo} caption="Admin panel" size="lg" />
         </div>
         <h1 className="mb-8 text-center text-2xl font-bold tracking-tight text-gray-950">Sign in</h1>
-        <LoginForm next={typeof next === "string" ? next : undefined} />
+        <LoginForm next={typeof next === "string" ? next : undefined} demo={demoAdmin()} />
         <p className="mt-6 text-center text-[13px]">
           <Link href="/" className="font-semibold text-primary-600 hover:underline">&larr; Back to storefront</Link>
         </p>

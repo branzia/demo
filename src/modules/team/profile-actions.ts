@@ -5,6 +5,7 @@ import * as z from "zod";
 import { db } from "@/lib/db";
 import { createSession, destroyAllSessions } from "@/lib/auth/session";
 import { hashPassword, verifyPassword } from "@/lib/auth/tokens";
+import { DEMO_LOCKED, isDemoAdmin } from "@/lib/demo";
 import { requireAdmin } from "./access";
 import { passwordRule, type FormState } from "./schemas";
 
@@ -33,6 +34,7 @@ const PasswordSchema = z
 
 export async function changePassword(_s: FormState, formData: FormData): Promise<FormState> {
   const admin = await requireAdmin();
+  if (isDemoAdmin(admin.email)) return { errors: { current: [DEMO_LOCKED] } };
   const parsed = PasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
 

@@ -5,16 +5,17 @@ import { EyeIcon, EyeSlashIcon } from "@heroicons/react/20/solid";
 import { adminLogin } from "@/modules/team/auth-actions";
 import { Alert, Button, Checkbox, Field, Input } from "@/components/ui";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({ next, demo }: { next?: string; demo?: { email: string; password: string } | null }) {
   const [state, action, pending] = useActionState(adminLogin, undefined);
   const [show, setShow] = useState(false);
 
   return (
     <form action={action} className="grid gap-y-6">
       {state?.error && <Alert>{state.error}</Alert>}
+      {demo && !state?.error && <Alert tone="green">This is a demo. The login is filled in for you, so just press Sign in.</Alert>}
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label="Email address" htmlFor="email" required>
-        <Input id="email" name="email" type="email" autoComplete="username" required defaultValue={state?.email} autoFocus />
+        <Input id="email" name="email" type="email" autoComplete="username" required defaultValue={state?.email ?? demo?.email} autoFocus={!demo} />
       </Field>
       <Field label="Password" htmlFor="password" required>
         <div className="flex rounded-lg bg-white shadow-sm ring-1 ring-inset ring-gray-950/10 focus-within:ring-2 focus-within:ring-primary-600">
@@ -24,6 +25,7 @@ export function LoginForm({ next }: { next?: string }) {
             type={show ? "text" : "password"}
             autoComplete="current-password"
             required
+            defaultValue={demo?.password}
             className="block w-full min-w-0 rounded-lg border-0 bg-transparent px-3 py-2 text-sm text-gray-950 focus:ring-0 focus:outline-none"
           />
           <button
