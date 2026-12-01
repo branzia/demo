@@ -1,7 +1,15 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 
+/**
+ * The PostgreSQL connection string. DATABASE_URL normally; on Vercel, a Prisma Postgres
+ * database connected with the "DEMO" prefix provides DEMO_DATABASE_URL_POOLED instead.
+ */
+export function databaseUrl(): string | undefined {
+  return process.env.DATABASE_URL || process.env.DEMO_DATABASE_URL_POOLED || undefined;
+}
+
 /** Builds the PostgreSQL driver config from DATABASE_URL (postgresql://user:pass@host:port/db?schema=public). */
-export function databaseConfig(url = process.env.DATABASE_URL) {
+export function databaseConfig(url = databaseUrl()) {
   if (!url) throw new Error("DATABASE_URL is not set. Copy .env.example to .env and fill it in.");
   const schema = new URL(url).searchParams.get("schema") ?? undefined;
   return {
@@ -12,7 +20,7 @@ export function databaseConfig(url = process.env.DATABASE_URL) {
 }
 
 /** The Prisma driver adapter for DATABASE_URL. Shared by the app, the worker and the seed. */
-export function databaseAdapter(url = process.env.DATABASE_URL) {
+export function databaseAdapter(url = databaseUrl()) {
   const { pool, options } = databaseConfig(url);
   return new PrismaPg(pool, options);
 }

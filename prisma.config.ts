@@ -9,6 +9,7 @@ export default defineConfig({
     seed: "tsx prisma/seed/index.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations use the direct (non-pooled) connection; DEMO_DATABASE_URL is the Vercel Prisma Postgres one
+    url: process.env["DATABASE_URL"] || process.env["DEMO_DATABASE_URL"],
   },
 });
