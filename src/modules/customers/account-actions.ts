@@ -1,5 +1,6 @@
 "use server";
 
+import { isDemoCustomer } from "@/lib/demo";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -198,6 +199,7 @@ export async function saveProfile(_prev: AccountFormState, form: FormData): Prom
     if (password.length < 8) return fail(t("password_short"), "password");
     if (password !== String(form.get("password_confirmation") ?? "")) return fail(t("password_mismatch"), "password");
   }
+  if (isDemoCustomer(me.email) && (email !== me.email || password)) return fail(t("demo_account_locked"), password ? "password" : "email");
   if (await db.customer.findFirst({ where: { email, id: { not: me.id } }, select: { id: true } })) return fail(t("email_taken"), "email");
 
   await db.customer.update({

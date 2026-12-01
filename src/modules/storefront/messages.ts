@@ -326,6 +326,8 @@ export const en = {
   // ── Sign in / sign up / password reset ──
   login_title: "Welcome back",
   login_lead: "Track orders, save addresses and get member-only coupons.",
+  demo_login_note: "This is a demo. A sample customer login is filled in for you, so just press Log in.",
+  demo_account_locked: "This is the shared demo account, so its email and password can't be changed.",
   email_address: "Email address",
   password: "Password",
   remember_me: "Remember me",

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { destroyAllSessions } from "@/lib/auth/session";
+import { DEMO_LOCKED, isDemoCustomer } from "@/lib/demo";
 import { requireAdmin } from "@/modules/team/access";
 import type { FormState } from "@/modules/team/schemas";
 
@@ -36,6 +37,7 @@ export async function saveCustomer(id: number, _s: FormState, form: FormData): P
 
   const existing = await db.customer.findUnique({ where: { id } });
   if (!existing) return { error: "Customer not found." };
+  if (isDemoCustomer(existing.email) && (d.email !== existing.email || !d.isActive)) return { error: DEMO_LOCKED };
   const clash = await db.customer.findFirst({
     where: { id: { not: id }, OR: [...(d.phone ? [{ phone: d.phone }] : []), ...(d.email ? [{ email: d.email }] : [])] },
     select: { phone: true, email: true },

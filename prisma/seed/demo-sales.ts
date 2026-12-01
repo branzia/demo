@@ -6,8 +6,7 @@ import type { PrismaClient } from "../../src/generated/prisma/client";
 import type { DeliveryMethod, OrderStatus, PaymentMethod, QuoteStatus } from "../../src/generated/prisma/enums";
 import { hashPassword } from "../../src/lib/auth/tokens";
 
-/** The first demo customer can sign in to the storefront account (local demo only). */
-export const DEMO_CUSTOMER = { email: "priya1@example.com", password: "demo12345" };
+import { DEMO_CUSTOMER } from "../../src/lib/demo-accounts";
 
 const CUSTOMERS = [
   ["Priya Sharma", "Chennai", "600028"],

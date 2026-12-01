@@ -14,6 +14,7 @@ import { getSettings } from "@/modules/settings/service";
 import { getTranslator } from "@/modules/storefront/i18n";
 import { findCart } from "@/modules/cart/service";
 import { normalizePhone } from "@/modules/coupons/service";
+import { isDemoCustomer } from "@/lib/demo";
 import { safeNext } from "./session";
 
 export type AuthState = { error?: string; ok?: string; field?: string; values?: Record<string, string>; at?: number };
@@ -126,6 +127,7 @@ export async function resetPassword(_prev: AuthState, form: FormData): Promise<A
   const fail = (error: string, field: string): AuthState => ({ error, field, values, at: Date.now() });
 
   if (!rateLimit(`cust-reset:${await clientIp()}`, 10, 10 * 60).ok) return fail(t("too_many"), "email");
+  if (isDemoCustomer(email)) return fail(t("demo_account_locked"), "email");
   if (password.length < 8) return fail(t("password_short"), "password");
   if (password !== String(form.get("password_confirmation") ?? "")) return fail(t("password_mismatch"), "password");
 

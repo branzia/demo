@@ -15,6 +15,7 @@ export function authText(t: Translator): AuthText {
     new_password: t("new_password"),
     send_link: t("send_reset_link"),
     save_password: t("save_password"),
+    demo_note: t("demo_login_note"),
   };
 }
 

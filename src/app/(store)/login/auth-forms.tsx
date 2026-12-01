@@ -8,7 +8,7 @@ import { customerLogin, customerRegister, requestPasswordReset, resetPassword, t
 
 export type AuthText = Record<
   | "email" | "password" | "remember" | "forgot" | "log_in" | "name" | "wa" | "confirm" | "create" | "new_password"
-  | "send_link" | "save_password",
+  | "send_link" | "save_password" | "demo_note",
   string
 >;
 
@@ -17,20 +17,21 @@ const errorLine = (state: AuthState, field: string) =>
 const generalError = (state: AuthState, fields: string[]) =>
   state.error && !fields.includes(state.field ?? "") ? <p className="form-error">{state.error}</p> : null;
 
-export function LoginForm({ t, next }: { t: AuthText; next: string }) {
+export function LoginForm({ t, next, demo }: { t: AuthText; next: string; demo?: { email: string; password: string } | null }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(customerLogin, {});
   return (
     <form action={action} className="mt-6 space-y-4">
+      {demo && !state.error && <p className="form-ok">{t.demo_note}</p>}
       {generalError(state, ["email", "password"])}
       <input type="hidden" name="next" value={next} />
       <div>
         <label className="field-label" htmlFor="email">{t.email}</label>
-        <input id="email" name="email" type="email" autoComplete="email" required autoFocus className="input" defaultValue={state.values?.email} key={state.at} />
+        <input id="email" name="email" type="email" autoComplete="email" required autoFocus={!demo} className="input" defaultValue={state.values?.email ?? demo?.email} key={state.at} />
         {errorLine(state, "email")}
       </div>
       <div>
         <label className="field-label" htmlFor="password">{t.password}</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
+        <input id="password" name="password" type="password" autoComplete="current-password" required className="input" defaultValue={demo?.password} />
         {errorLine(state, "password")}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

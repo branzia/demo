@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { currentCustomer } from "@/lib/auth/session";
 import { getTranslator } from "@/modules/storefront/i18n";
 import { safeNext } from "@/modules/customers/session";
+import { demoCustomer } from "@/lib/demo";
 import { LoginForm, RegisterForm } from "./auth-forms";
 import { AUTH_CARD, authText } from "./auth-text";
 
@@ -45,7 +46,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <>
             <h1 className="text-3xl! text-secondary-800">{t("login_title")}</h1>
             <p className="mt-1 text-muted">{t("login_lead")}</p>
-            <LoginForm t={authText(t)} next={next} />
+            <LoginForm t={authText(t)} next={next} demo={demoCustomer()} />
             <p className="mt-5 text-center text-sm text-muted">
               {t("no_account")}{" "}
               <Link href={q("register")} className="font-semibold text-secondary underline">

@@ -1,4 +1,7 @@
 import "server-only";
+import { DEMO_CUSTOMER } from "./demo-accounts";
+
+const isDemoInstall = () => process.env.SEED_ON_BUILD?.trim().toLowerCase() === "demo";
 
 /**
  * The public demo fills in the admin sign-in form for visitors, and locks that account's email,
@@ -7,7 +10,7 @@ import "server-only";
  * or when DEMO_ADMIN_EMAIL and DEMO_ADMIN_PASSWORD are set. Real shops set neither, and nothing changes.
  */
 export function demoAdmin(): { email: string; password: string } | null {
-  const isDemo = process.env.SEED_ON_BUILD?.trim().toLowerCase() === "demo";
+  const isDemo = isDemoInstall();
   const email = (process.env.DEMO_ADMIN_EMAIL || (isDemo ? process.env.ADMIN_EMAIL || "admin@example.com" : ""))
     .trim()
     .toLowerCase();
@@ -17,6 +20,15 @@ export function demoAdmin(): { email: string; password: string } | null {
 
 export function isDemoAdmin(email: string): boolean {
   return demoAdmin()?.email === email.toLowerCase();
+}
+
+/** The seeded demo customer, filled in on the storefront sign-in form of the demo install. */
+export function demoCustomer(): { email: string; password: string } | null {
+  return isDemoInstall() ? DEMO_CUSTOMER : null;
+}
+
+export function isDemoCustomer(email: string | null | undefined): boolean {
+  return !!email && demoCustomer()?.email === email.toLowerCase();
 }
 
 export const DEMO_LOCKED = "This is the shared demo account, so its email, password and access can't be changed.";
