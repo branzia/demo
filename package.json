@@ -15,7 +15,10 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "demo:images": "tsx prisma/seed/demo-images.ts",
-    "worker": "node --env-file-if-exists=.env --import tsx --import ./src/worker/preload.mjs src/worker/index.ts"
+    "worker": "node --env-file-if-exists=.env --import tsx --import ./src/worker/preload.mjs src/worker/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -37,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
@@ -49,6 +53,7 @@
     "eslint-config-next": "16.4.6",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

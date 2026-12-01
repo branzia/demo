@@ -2,7 +2,7 @@
 
 A complete online store you can install for any business: a storefront, customer accounts, an admin panel, payments, delivery, WhatsApp and Instagram tools, and an API for a mobile app. Each new customer gets their own installation. Name, logo, colours, payments and delivery rules are all changed from the admin panel, with no code changes.
 
-> **Status:** in development. Phases 1–10 (foundation, catalog, storefront, cart and checkout, customer account, order management, emails and alerts, courier, Instagram and Facebook, WhatsApp broadcasts) are built; see the build plan below. This README is the feature list and the build plan. Features are ported from the Kannan Printers Laravel project and made generic: nothing is tied to one shop or one industry. The database is seeded with **dummy data for a general store** (all kinds of products), not one particular business.
+> **Status:** all 12 phases are built (see the build plan below). To put a shop live, follow **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. This README is the feature list and the build plan. Features are ported from the Kannan Printers Laravel project and made generic: nothing is tied to one shop or one industry. The database is seeded with **dummy data for a general store** (all kinds of products), not one particular business.
 
 ---
 
@@ -24,7 +24,8 @@ A complete online store you can install for any business: a storefront, customer
 | Charts | Recharts |
 | Languages | next-intl. English, plus one optional second language. |
 | AI assistant | MCP server (`@modelcontextprotocol/sdk`) |
-| File storage | Local disk (`/storage`), or S3-compatible storage |
+| File storage | Local disk (`storage/uploads`, served by the `/uploads` route) |
+| Tests | Vitest (unit) and Playwright (browser) |
 
 **Architecture:** a modular monolith. It's one Next.js app, but each business area (catalog, cart, orders, payments, shipping, social, WhatsApp and so on) lives in its own module under `src/modules`. Only the background worker runs as a second process.
 
@@ -196,6 +197,11 @@ prisma/
 ├── migrations/
 └── seed/                   dummy demo data
 messages/                   translations (en.json + second language)
+tests/
+├── unit/                   Vitest: business rules
+└── e2e/                    Playwright: checkout in the browser
+docs/DEPLOYMENT.md          putting a shop live, updates, backups
+ecosystem.config.cjs        PM2: website + worker
 ```
 
 ---
@@ -231,11 +237,10 @@ npm run worker                # background jobs, in a second terminal
 
 > This is the login the seed created for the local demo database. Every new installation gets its **own** random password, printed when you run the seed. Never use this password on a live customer site.
 
-Production:
+Production: see **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** (server setup, PM2 with `ecosystem.config.cjs`, nginx and HTTPS, webhooks, go-live checklist, updates, backups, several shops on one server, Vercel demo). In short:
 ```bash
-npm run build
-npm start                     # website
-npm run worker                # keep it running with PM2 or systemd
+npm run build                                   # applies migrations, then builds
+SHOP=acme PORT=3001 pm2 start ecosystem.config.cjs   # website + worker
 ```
 
 ### Environment variables (`.env`)
@@ -269,11 +274,9 @@ WHATSAPP_WABA_ID=  WHATSAPP_PHONE_NUMBER_ID=  WHATSAPP_ACCESS_TOKEN=  WHATSAPP_A
 
 # Push notifications (Firebase service account JSON path)
 FCM_CREDENTIALS_PATH=
-
-# File storage: local or s3
-STORAGE_DRIVER=local
-S3_ENDPOINT=  S3_BUCKET=  S3_KEY=  S3_SECRET=  S3_REGION=
 ```
+
+Every variable, including the optional ones, is described in [docs/DEPLOYMENT.md § Environment variables](docs/DEPLOYMENT.md#11-environment-variables).
 
 > **Never copy one customer's `.env` to another installation.** It holds that shop's payment, mail and social media keys.
 
@@ -296,6 +299,8 @@ S3_ENDPOINT=  S3_BUCKET=  S3_KEY=  S3_SECRET=  S3_REGION=
 5. Add their products, or replace the demo products.
 6. Point the domain, set up HTTPS, and start the website and the worker.
 
+The full step-by-step version, with commands, is [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ---
 
 ## Build plan
@@ -309,13 +314,28 @@ S3_ENDPOINT=  S3_BUCKET=  S3_KEY=  S3_SECRET=  S3_REGION=
 - [x] **Phase 8, courier:** gateway interface with a Shiprocket driver (`src/modules/shipping`): live courier rates by pincode and parcel weight at checkout (cached for an hour, flat fee as fallback, unserviceable pincodes blocked), Admin → Shipping gateway list, and on the order page Book courier (parcel size + courier choice with prices), Shipping label, Update tracking and Cancel booking. Cancelling an order cancels its pickup. Tracking arrives by webhook and the worker re-checks open parcels every 2 hours; a delivered parcel marks the order Delivered (and COD collected).
 - [x] **Phase 9, Instagram and Facebook:** channels from `.env` (token stored encrypted, refreshed by the worker), Meta webhooks with signature checks plus deauthorize and data-deletion callbacks, and Admin → Instagram & Facebook: Dashboard (channel status, 7-day stats, latest posts, recent activity, Meta app setup URLs), Posts & Reels, Inbox (24-hour window, star, done, tags, private note, phone link to a website customer, send a product card, pause the bot), Comments (reply, hide, restore, delete, mark done, Comment Protection blocklist), Contacts, All Automations, Comment Automations with the step-by-step builder and phone preview, DM Auto Reply with its builder, and Chat Menu (welcome message, menu buttons, Instagram ice breakers). The demo seed adds a demo Instagram account (`demo-token`: every Meta call succeeds locally without a Meta app) with posts, chats, comments and automations. Also added: newsletter sign-up with unsubscribe links and Admin → Newsletter with CSV export.
 - [x] **Phase 10, WhatsApp broadcasts:** WhatsApp Cloud API number from `.env` (`src/modules/whatsapp`), Admin → WhatsApp: Dashboard (number quality, daily limit, delivery and spend stats, broadcasts needing attention), Broadcasts (create / edit with live message preview, audience and cost estimate; send now or schedule; pause, resume, cancel, duplicate; progress, delivery, read, reply and cost per recipient), Contacts (consent with proof, groups, extra fields, CSV and website-customer import, bulk add to group / opt in / opt out), Groups, Templates (synced from Meta, preview) and Activity. The worker sends due messages every minute (rate-limited, retries, pauses on account or template problems, respects the daily messaging limit and skips anyone who got the same template within 24 hours); "Send now" starts sending straight away. Webhooks update delivery, read and failure status and actual cost, and STOP / START replies change consent. Per-message prices and GST are in `src/modules/whatsapp/config.ts` (or `WHATSAPP_RATE_*` in `.env`). The demo seed adds a demo number (`demo-token`) with templates, contacts and broadcasts.
-- [ ] **Phase 11, mobile app API and AI assistant**
-- [ ] **Phase 12, tests and deployment guide**
+- [x] **Phase 11, mobile app API and AI assistant:** `/api/app/*` for the shop owner's mobile app (`src/modules/mobile`): QR pairing from Settings → Mobile app, bearer tokens, profile, push device registration, dashboard, orders (status, proof upload, mark paid, notes, signed invoice and proof links), quotes, products, customers and channels, each checked against the admin's role. AI assistant at `/mcp/shop` (`src/modules/ai`): a read-only MCP server for Claude and ChatGPT with its own OAuth 2.1 sign-in (dynamic client registration, PKCE, approval page for admins with the AI assistant permission) and Settings → AI assistant to see and remove connected apps.
+- [x] **Phase 12, tests and deployment guide:** Vitest unit tests (`tests/unit`) and Playwright browser tests of the checkout (`tests/e2e`), a GitHub Actions workflow running both (`.github/workflows/test.yml`), PM2 config (`ecosystem.config.cjs`) and the deployment guide (`docs/DEPLOYMENT.md`).
 
 ---
 
 ## Tests
 ```bash
-npm test          # unit tests (Vitest): pricing, coupons, COD rules, order status flow
-npm run test:e2e  # browser tests (Playwright): checkout flow
+npm test             # unit tests (Vitest), no database needed
+npm run test:watch   # the same, re-running on every change
+npm run test:e2e     # browser tests (Playwright) of the checkout
 ```
+
+**Unit tests** (`tests/unit`) cover the business rules: prices, quantity discounts and custom-option add-ons, coupons (every rule, with the database stubbed), Cash on Delivery rules, the order status flow, Razorpay and mobile-app link signatures, token encryption, role permissions, automation keyword matching and WhatsApp template rendering.
+
+**Browser tests** (`tests/e2e`) run on a desktop and a phone screen: a guest orders for store pickup and pays at the shop; a guest orders by courier with the `FLAT100` coupon and Cash on Delivery; a checkout with missing details is refused; an empty cart can't be checked out. They need a database seeded with the demo catalogue and a built site:
+
+```bash
+npm run db:seed:demo                 # once
+npx playwright install chromium      # once (or set E2E_BROWSER_CHANNEL=chrome to use installed Chrome)
+npm run build
+npm run test:e2e                     # starts the site on port 3100 for the run
+E2E_BASE_URL=http://localhost:3000 npm run test:e2e    # or test a site that is already running
+```
+
+The tests place real orders as "E2E Test Shopper" (phone numbers `90000001xx`) and delete them, with their guest accounts, when the run ends (`E2E_KEEP_ORDERS=1` keeps them). Run them against a local or staging database, never a live shop.

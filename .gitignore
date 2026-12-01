@@ -49,3 +49,8 @@ next-env.d.ts
 
 # local scratch scripts
 /.tmp-*
+
+# test output
+/test-results
+/playwright-report
+/blob-report
