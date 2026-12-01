@@ -118,7 +118,7 @@ function demo(url: string, body: unknown): Json {
   if (url.includes("pricing_analytics")) return {};
   if (url.includes("subscribed_apps")) return { success: true };
   void body;
-  return { display_phone_number: "+91 90000 00000", verified_name: "Demo Store", quality_rating: "GREEN", messaging_limit_tier: "TIER_1K", name_status: "APPROVED" };
+  return { display_phone_number: "+91 73587 20104", verified_name: "Demo Store", quality_rating: "GREEN", messaging_limit_tier: "TIER_1K", name_status: "APPROVED" };
 }
 
 const qs = (p: Record<string, string | number>) => new URLSearchParams(Object.entries(p).map(([k, v]) => [k, String(v)])).toString();

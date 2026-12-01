@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/lib/db";
-import { DOCUMENT_TYPES, isFile, saveUpload, UploadError } from "@/lib/storage";
+import { isFile, UploadError } from "@/lib/storage";
 import { requireAdmin } from "@/modules/team/access";
 import type { FormState } from "@/modules/team/schemas";
 import type { OrderStatus } from "@/generated/prisma/enums";
-import { markOrderPaid, setOrderStatus } from "./service";
+import { addOrderProof, markOrderPaid, setOrderStatus } from "./service";
 import { nextStatus, ORDER_STATUS } from "./status";
 
 /** Admin order actions (order page header + bulk status on the list). All need orders.edit. */
@@ -66,22 +66,11 @@ export async function uploadProof(id: number, _s: FormState, form: FormData): Pr
   const file = form.get("file");
   if (!isFile(file)) return { errors: { file: ["Choose the proof image or PDF"] } };
 
-  const types = Object.fromEntries(Object.entries(DOCUMENT_TYPES).filter(([t]) => t !== "image/svg+xml"));
-  let filePath: string;
   try {
-    filePath = await saveUpload(file, `private/proofs/${order.number}`, { types, maxMb: 20 });
+    await addOrderProof(order, file, note(form), admin.name);
   } catch (e) {
     if (e instanceof UploadError) return { errors: { file: [e.message] } };
     throw e;
-  }
-  const message = note(form);
-  await db.orderProof.create({ data: { orderId: id, filePath, note: message, status: "pending", uploadedBy: admin.name } });
-
-  const historyNote = `Proof uploaded${message ? `: ${message}` : ""}`.slice(0, 500);
-  if (order.status === "proof_sent") {
-    await db.orderStatusHistory.create({ data: { orderId: id, status: "proof_sent", note: historyNote, by: admin.name } });
-  } else if (order.status !== "cancelled" && order.status !== "delivered") {
-    await setOrderStatus(id, "proof_sent", historyNote, admin.name);
   }
   // The "proof ready" email to the customer is sent from Phase 7.
   refresh(id);

@@ -73,7 +73,7 @@ export async function seedDemoWhatsApp(db: PrismaClient) {
     data: {
       wabaId: "100000000000001",
       phoneNumberId: "100000000000002",
-      displayPhone: "+91 90000 00000",
+      displayPhone: "+91 73587 20104",
       verifiedName: "Demo Store",
       accessToken: DEMO_TOKEN,
       qualityRating: "GREEN",
@@ -228,7 +228,7 @@ export async function seedDemoWhatsApp(db: PrismaClient) {
   });
 
   const logs: [string, string, number | null, number][] = [
-    ["account_connected", "WhatsApp number connected (+91 90000 00000)", null, 600],
+    ["account_connected", "WhatsApp number connected (+91 73587 20104)", null, 600],
     ["contacts_imported", "Website customers import: 10 added, 0 updated", null, 500],
     ["contacts_imported", "CSV import: 14 added, 0 updated, 2 invalid numbers skipped", null, 480],
     ["template_status", "Template “flash_sale_hindi” is now Rejected", null, 300],

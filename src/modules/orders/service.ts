@@ -1,6 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import { db } from "@/lib/db";
+import { DOCUMENT_TYPES, saveUpload } from "@/lib/storage";
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import type { ResolvedLine } from "@/modules/cart/service";
@@ -146,6 +147,24 @@ export async function markOrderPaid(orderId: number, reference?: string | null, 
   });
   await emit({ type: "order.paid", orderId });
   return result;
+}
+
+const PROOF_TYPES = Object.fromEntries(Object.entries(DOCUMENT_TYPES).filter(([t]) => t !== "image/svg+xml"));
+
+/**
+ * Save a proof (kept in private storage) and move the order to Proof sent.
+ * Used by the admin order page and the mobile app. Throws UploadError for a bad file.
+ */
+export async function addOrderProof(order: { id: number; number: string; status: OrderStatus }, file: File, note: string | null, by: string) {
+  const filePath = await saveUpload(file, `private/proofs/${order.number}`, { types: PROOF_TYPES, maxMb: 20 });
+  await db.orderProof.create({ data: { orderId: order.id, filePath, note, status: "pending", uploadedBy: by } });
+
+  const historyNote = `Proof uploaded${note ? `: ${note}` : ""}`.slice(0, 500);
+  if (order.status === "proof_sent") {
+    await db.orderStatusHistory.create({ data: { orderId: order.id, status: "proof_sent", note: historyNote, by } });
+  } else if (order.status !== "cancelled" && order.status !== "delivered") {
+    await setOrderStatus(order.id, "proof_sent", historyNote, by);
+  }
 }
 
 /** Razorpay said this order is paid (return page or webhook). Safe to call twice. */
