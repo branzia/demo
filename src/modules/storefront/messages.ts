@@ -1,6 +1,6 @@
 /**
  * Storefront UI text. Shop-specific copy (hero, story, policies…) lives in
- * Admin → Website → Home & pages; these are the fixed labels around it.
+ * src/modules/storefront/site-content.ts; these are the fixed labels around it.
  *
  * English is complete. A second-language dictionary may leave keys out:
  * missing keys fall back to English. Add a new language by adding a

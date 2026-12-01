@@ -216,7 +216,7 @@ Then switch each one on in the admin panel: **Settings → Payments** (Razorpay,
 - [ ] `https://` works on the domain and `www`, and `APP_URL` matches it exactly
 - [ ] Signed in at `/admin`, **changed the admin password**, added the shop's staff under **Team**
 - [ ] **Settings → General:** name, logo, colours, phone, WhatsApp, address, GSTIN, store hours
-- [ ] **Website → Home & pages:** banner, about, policies (privacy, terms, refund, shipping)
+- [ ] `src/modules/storefront/site-content.ts`: banner, about, policies (privacy, terms, refund, shipping) written for this shop, then rebuilt
 - [ ] Demo products replaced (or the shop was seeded without the demo)
 - [ ] **Settings → Emails:** "Send test email" arrives (check spam; set SPF/DKIM for the mail domain)
 - [ ] Razorpay in **live** mode: one real ₹1 test order paid, then refunded from Razorpay

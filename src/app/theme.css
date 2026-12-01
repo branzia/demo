@@ -21,16 +21,16 @@
 
 /* ── 1. The scheme: edit these ── */
 @theme {
-  /* Botanical Mix: sage-green buttons, wine bands, dusty-rose highlights, deep-green text */
-  --color-primary: #5f7463;
-  --color-secondary: #64333a;
-  --color-accent: #cb7b86;
+  /* Ink & Terracotta: warm paper, near-black ink and a restrained burnt orange */
+  --color-primary: #a93f22;
+  --color-secondary: #1d1a16;
+  --color-accent: #f4e2d8;
 
-  --color-surface: #faf5f3;
-  --color-card: #fffcfb;
-  --color-ink: #293a32;
-  --color-muted: #6a5a5c;
-  --color-line: #ecdedc;
+  --color-surface: #f7f4ee;
+  --color-card: #fffdf9;
+  --color-ink: #1d1a16;
+  --color-muted: #6f685f;
+  --color-line: #e1ddd7;
 
   --color-success: #15803d;
   --color-warning: #b45309;

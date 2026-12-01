@@ -22,95 +22,37 @@ function safeMapEmbed(url: string) {
 export default async function ContactPage() {
   const [s, t] = await Promise.all([getSettings(), getTranslator()]);
   const map = safeMapEmbed(s.map_embed);
-  const card = "card p-5";
-  const h4 = "text-xl! text-secondary-800";
 
   return (
-    <>
-      <section className="border-b border-line bg-[linear-gradient(135deg,#fff8ec,#f3e3cb)] py-8">
-        <div className="wrap">
-          <h1 className="text-4xl! text-secondary-800">{t("contact_title")}</h1>
-          <p className="mt-1 text-muted">{t("contact_intro")}</p>
+    <div className="contact-page">
+      <section className="contact-hero">
+        <div className="wrap contact-hero-inner">
+          <div>
+            <span className="eyebrow">BRANZIA / CONTACT</span>
+            <h1>Let&apos;s make shopping <em>easier.</em></h1>
+            <p>{t("contact_intro")}</p>
+          </div>
+          <div className="contact-hero-index"><b>01</b><span>Real people.<br />Quick answers.</span></div>
         </div>
       </section>
 
-      <section className={`wrap grid gap-7 py-10 ${map ? "lg:grid-cols-[1fr_1.2fr]" : "lg:grid-cols-2"}`}>
-        <div className="grid content-start gap-3.5">
-          {s.address && (
-            <div className={card}>
-              <h4 className={h4}>{t("shop_address")}</h4>
-              <p className="mt-1 whitespace-pre-line">{s.address}</p>
-              {s.map_url && (
-                <a href={s.map_url} target="_blank" rel="noopener" className="font-bold text-secondary">
-                  {t("directions")}
-                </a>
-              )}
-            </div>
-          )}
-          <div className={card}>
-            <h4 className={h4}>{t("call_wa")}</h4>
-            <p className="mt-1">
-              {s.mobile && (
-                <a href={telLink(s.mobile)} className="font-bold">
-                  {s.mobile}
-                </a>
-              )}
-              {s.owner_name && s.mobile && ` (${s.owner_name.split(",")[0]})`}
-              {s.office_phone && (
-                <>
-                  <br />
-                  {t("office")}: <a href={telLink(s.office_phone)}>{s.office_phone}</a>
-                </>
-              )}
-            </p>
-            <a href={waLink(s, t("wa_default"))} className="btn btn-wa btn-sm mt-3" target="_blank" rel="noopener">
-              <WhatsAppIcon size={16} /> WhatsApp
-            </a>
+      <section className={`wrap contact-main ${map ? "contact-main-with-map" : ""}`}>
+        <div className="contact-details">
+          <div className="contact-section-heading"><span className="eyebrow">Start here</span><h2>Choose your<br /><em>quickest route.</em></h2></div>
+          <div className="contact-route-grid">
+            {s.mobile && <a href={telLink(s.mobile)} className="contact-route contact-route-primary"><span>01 / CALL</span><strong>{s.mobile}</strong><small>Talk to our team directly ↗</small></a>}
+            <a href={waLink(s, t("wa_default"))} className="contact-route contact-route-whatsapp" target="_blank" rel="noopener"><span>02 / WHATSAPP</span><strong>Send a message</strong><small>Usually replies quickly ↗</small><WhatsAppIcon size={20} /></a>
+            {s.email && <a href={`mailto:${s.email}`} className="contact-route"><span>03 / EMAIL</span><strong>{s.email}</strong><small>For detailed questions ↗</small></a>}
           </div>
-          {s.email && (
-            <div className={card}>
-              <h4 className={h4}>{t("email")}</h4>
-              <p className="mt-1">
-                <a href={`mailto:${s.email}`}>{s.email}</a>
-              </p>
-            </div>
-          )}
-          {s.shop_hours && (
-            <div className={card}>
-              <h4 className={h4}>{t("hours")}</h4>
-              <p className="mt-1">{s.shop_hours}</p>
-            </div>
-          )}
-          {(s.instagram_url || s.facebook_url || s.youtube_url) && (
-            <div className={card}>
-              <h4 className={h4}>{t("follow")}</h4>
-              <p className="mt-1 text-sm text-muted">{t("follow_p")}</p>
-              <div className="mt-3 flex flex-wrap gap-2.5">
-                {s.instagram_url && (
-                  <a href={s.instagram_url} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full bg-[radial-gradient(circle_at_30%_107%,#fdf497_0%,#fd5949_45%,#d6249f_60%,#285aeb_90%)] px-4 py-2 font-bold text-white">
-                    <InstagramIcon size={18} /> Instagram
-                  </a>
-                )}
-                {s.facebook_url && (
-                  <a href={s.facebook_url} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full bg-[#1877f2] px-4 py-2 font-bold text-white">
-                    <FacebookIcon size={18} /> Facebook
-                  </a>
-                )}
-                {s.youtube_url && (
-                  <a href={s.youtube_url} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full bg-[#ff0000] px-4 py-2 font-bold text-white">
-                    <YouTubeIcon size={18} /> YouTube
-                  </a>
-                )}
-              </div>
-            </div>
-          )}
+          <div className="contact-facts">
+            {s.address && <div><span>{t("shop_address")}</span><p className="whitespace-pre-line">{s.address}</p>{s.map_url && <a href={s.map_url} target="_blank" rel="noopener">{t("directions")} ↗</a>}</div>}
+            {s.shop_hours && <div><span>{t("hours")}</span><p>{s.shop_hours}</p></div>}
+            {s.office_phone && <div><span>{t("office")}</span><p><a href={telLink(s.office_phone)}>{s.office_phone}</a></p></div>}
+          </div>
+          {(s.instagram_url || s.facebook_url || s.youtube_url) && <div className="contact-social"><span>{t("follow")}</span><p>{t("follow_p")}</p><div>{s.instagram_url && <a href={s.instagram_url} target="_blank" rel="noopener" aria-label="Instagram"><InstagramIcon size={18} /></a>}{s.facebook_url && <a href={s.facebook_url} target="_blank" rel="noopener" aria-label="Facebook"><FacebookIcon size={18} /></a>}{s.youtube_url && <a href={s.youtube_url} target="_blank" rel="noopener" aria-label="YouTube"><YouTubeIcon size={18} /></a>}</div></div>}
         </div>
-        {map && (
-          <div className="min-h-[380px] overflow-hidden rounded-2xl border border-line">
-            <iframe loading="lazy" src={map} title={t("map_title")} className="h-full min-h-[380px] w-full border-0" referrerPolicy="no-referrer-when-downgrade" />
-          </div>
-        )}
+        {map && <div className="contact-map"><div className="contact-map-label"><span>FIND US</span><b>↘</b></div><iframe loading="lazy" src={map} title={t("map_title")} referrerPolicy="no-referrer-when-downgrade" /></div>}
       </section>
-    </>
+    </div>
   );
 }

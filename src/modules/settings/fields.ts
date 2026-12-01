@@ -1,6 +1,6 @@
 import type { SettingKey } from "./defaults";
 
-export type FieldType = "text" | "textarea" | "email" | "emails" | "url" | "number" | "optional-number" | "bool" | "color" | "multi";
+export type FieldType = "text" | "textarea" | "email" | "emails" | "url" | "number" | "optional-number" | "bool" | "color" | "multi" | "select";
 
 export type SettingField = {
   key: SettingKey;
@@ -72,6 +72,11 @@ export const SETTING_PAGES: SettingPage[] = [
           { key: "brand_color", label: "Brand colour", type: "color", half: true },
           { key: "accent_color", label: "Accent colour", type: "color", half: true },
           { key: "secondary_color", label: "Dark colour", type: "color", half: true, help: "Website top bar, footer and headings." },
+          { key: "store_font", label: "Storefront font", type: "select", help: "One font is applied consistently to body text, headings, navigation, cards and every storefront page.", options: [
+            { value: "mukta", label: "Mukta — friendly and multilingual" },
+            { value: "instrument", label: "Instrument Sans — clean and modern" },
+            { value: "barlow", label: "Barlow Condensed — bold and compact" },
+          ] },
         ],
       },
       {
@@ -81,6 +86,7 @@ export const SETTING_PAGES: SettingPage[] = [
         fields: [
           { key: "instagram_url", label: "Instagram", type: "url" },
           { key: "facebook_url", label: "Facebook", type: "url" },
+          { key: "linkedin_url", label: "LinkedIn", type: "url" },
           { key: "youtube_url", label: "YouTube channel", type: "url" },
           { key: "youtube_ids", label: "YouTube video IDs", type: "text", help: "Comma separated — shown on the home page." },
         ],
@@ -266,73 +272,6 @@ export const SETTING_PAGES: SettingPage[] = [
     ],
   },
 ];
-
-/** Website content: not in the Settings cluster, shown under Website → Home & pages. */
-SETTING_PAGES.push({
-  id: "website",
-  title: "Home & pages",
-  href: "/admin/website",
-  sections: [
-    {
-      title: "Home page banner",
-      description: "The big banner at the top of the home page. Wrap words in *stars* to colour them.",
-      icon: "home",
-      fields: [
-        { key: "topbar_text", label: "Top bar message", type: "text" },
-        { key: "hero_eyebrow", label: "Small heading", type: "text", half: true },
-        { key: "hero_image", label: "Banner image URL", type: "url", half: true },
-        { key: "hero_title", label: "Headline", type: "text" },
-        { key: "hero_lead", label: "Intro text", type: "textarea" },
-        { key: "hero_points", label: "Highlights", type: "textarea", help: "One per line: bold part | rest, e.g. “1000+ | happy customers”." },
-      ],
-    },
-    {
-      title: "How it works",
-      description: "The coloured band of numbered steps on the home page.",
-      icon: "steps",
-      fields: [{ key: "steps", label: "Steps", type: "textarea", help: "One per line: title | text. Up to 4." }],
-    },
-    {
-      title: "Our story & about page",
-      icon: "store",
-      fields: [
-        { key: "story_title", label: "Heading", type: "text", half: true },
-        { key: "about_image", label: "Photo URL", type: "url", half: true },
-        { key: "story_text", label: "Story", type: "textarea", help: "Leave a blank line between paragraphs. The first paragraph is shown on the home page." },
-        { key: "services", label: "What we offer", type: "textarea", help: "One per line. Shown on the about page." },
-      ],
-    },
-    {
-      title: "Policies",
-      description: "Leave a blank line between paragraphs. Wrap words in **double stars** for bold.",
-      icon: "document",
-      fields: [
-        { key: "policy_shipping", label: "Shipping & delivery", type: "textarea" },
-        { key: "policy_refund", label: "Returns & refunds", type: "textarea" },
-        { key: "policy_privacy", label: "Privacy policy", type: "textarea" },
-        { key: "policy_terms", label: "Terms & conditions", type: "textarea" },
-      ],
-    },
-    {
-      title: "Product page",
-      icon: "check",
-      column: "aside",
-      fields: [{ key: "assurances", label: "Promises under the buy button", type: "textarea", help: "One per line." }],
-    },
-    {
-      title: "Footer",
-      icon: "share",
-      column: "aside",
-      fields: [{ key: "footer_text", label: "Footer line", type: "textarea" }],
-    },
-    {
-      title: "WhatsApp chat box",
-      icon: "chat",
-      column: "aside",
-      fields: [{ key: "whatsapp_topics", label: "Quick topics", type: "textarea", help: "One per line: button | message it fills in." }],
-    },
-  ],
-});
 
 export function findSettingPage(id: string) {
   return SETTING_PAGES.find((p) => p.id === id);

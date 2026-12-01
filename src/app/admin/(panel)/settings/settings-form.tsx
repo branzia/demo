@@ -7,16 +7,11 @@ import {
   BellIcon,
   BuildingLibraryIcon,
   BuildingStorefrontIcon,
-  ChatBubbleLeftEllipsisIcon,
-  CheckBadgeIcon,
   CreditCardIcon,
   CurrencyRupeeIcon,
-  DocumentTextIcon,
   EnvelopeIcon,
   GiftIcon,
-  HomeIcon,
   InboxIcon,
-  ListBulletIcon,
   LanguageIcon,
   MapIcon,
   PhoneIcon,
@@ -49,11 +44,6 @@ const ICONS: Record<string, Icon> = {
   globe: GlobeAsiaAustraliaIcon,
   map: MapIcon,
   gift: GiftIcon,
-  home: HomeIcon,
-  steps: ListBulletIcon,
-  document: DocumentTextIcon,
-  check: CheckBadgeIcon,
-  chat: ChatBubbleLeftEllipsisIcon,
 };
 
 type Props = {
@@ -102,6 +92,15 @@ export function SettingsForm({ page, values, readOnly, breadcrumbs, wrap = (c) =
                   ))}
                 </div>
               </fieldset>
+            );
+          }
+          if (f.type === "select") {
+            return (
+              <Field key={f.key} label={f.label} htmlFor={f.key} help={f.help} error={error} className={wide}>
+                <select id={f.key} name={f.key} defaultValue={String(value ?? "")} className="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-gray-950 ring-1 ring-inset ring-gray-950/15 focus:ring-2 focus:ring-primary-600">
+                  {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </Field>
             );
           }
           return (

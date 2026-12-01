@@ -9,7 +9,7 @@
  */
 @theme inline {
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-head: var(--font-barlow), "Arial Narrow", sans-serif;
+  --font-head: var(--font-mukta), ui-sans-serif, system-ui, sans-serif;
   --font-store: var(--font-mukta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 

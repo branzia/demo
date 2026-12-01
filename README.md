@@ -91,7 +91,6 @@ A complete online store you can install for any business: a storefront, customer
   - **Categories:** name, description, image, sort order and active switch, in both languages
   - **Attributes:** reusable custom-option questions (select, text, long text, date or file) attached to many products
 - **Coupons:** create and edit with every rule listed above, plus usage counts
-- **Home & pages:** home banner, how-it-works steps, story and about page, policies, product-page promises, footer line and WhatsApp chat topics
 - **Testimonials:** name, location, message, rating, photo, date, sort order and active switch
 - **Settings**
   - **General:** store name and tagline, logo and brand colours, contact numbers, WhatsApp number, email, address, map, GSTIN, store hours, social links, YouTube videos, second language on or off, design fee

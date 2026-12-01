@@ -18,6 +18,7 @@ export function StoreHeader({
   cart,
   menuLabel,
   mega,
+  stylePreview,
 }: {
   brand: ReactNode;
   links: NavLink[];
@@ -25,6 +26,7 @@ export function StoreHeader({
   account: { href: string; label: string; aria: string };
   cart: { count: number; aria: string };
   menuLabel: string;
+  stylePreview?: ReactNode;
   /** categories and labels for the mega menu under the shop link */
   mega: { categories: MenuCategory[]; t: MegaLabels };
 }) {
@@ -70,6 +72,7 @@ export function StoreHeader({
         </nav>
 
         <div className="header-actions">
+          {stylePreview}
           {lang && (
             <a href={lang.href} className="lang-btn" lang={lang.code}>
               {lang.label}

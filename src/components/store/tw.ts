@@ -3,7 +3,7 @@ type ClassValue = string | false | null | undefined | readonly ClassValue[];
 const utilities: Record<string, string> = {
   store: "flex min-h-screen flex-col bg-surface font-store text-base leading-relaxed text-ink [&_h1]:font-head [&_h2]:font-head [&_h3]:font-head [&_h4]:font-head [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_h1]:leading-[1.1] [&_h2]:leading-[1.15] [&_h3]:leading-[1.2] [&_h4]:leading-[1.2]",
   "alt-lang": "[&_h1]:font-store [&_h2]:font-store [&_h3]:font-store [&_h4]:font-store [&_h1]:leading-[1.3] [&_h2]:leading-[1.3] [&_h3]:leading-[1.35] [&_h4]:leading-[1.35] [&_h1]:tracking-normal [&_h2]:tracking-normal [&_h3]:tracking-normal [&_h4]:tracking-normal",
-  wrap: "mx-auto w-full max-w-[1200px] px-4 sm:px-6",
+  wrap: "mx-auto w-[min(1200px,calc(100%-32px))]",
   btn: "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-transparent px-5 py-3 text-base font-bold leading-tight transition duration-150 disabled:cursor-not-allowed disabled:opacity-60",
   "btn-primary": "bg-primary text-white hover:bg-primary-700",
   "btn-ghost": "border-secondary text-secondary hover:bg-secondary hover:text-white",
@@ -22,9 +22,11 @@ const utilities: Record<string, string> = {
   topbar: "bg-secondary-800 text-on-dark text-sm [&_.wrap]:flex [&_.wrap]:justify-between [&_.wrap]:gap-3 [&_.wrap]:py-1.5 [&_a]:whitespace-nowrap [&_a]:text-white",
   header: "sticky top-0 z-50 border-b border-line bg-card",
   "header-in": "flex items-center gap-6 py-2.5 max-[720px]:gap-2",
-  brand: "grid shrink-0 leading-none [&_img]:h-11 [&_img]:w-auto [&_.brand-name]:block [&_.brand-sub]:block",
-  "brand-name": "block bg-gradient-to-b from-primary-500 to-primary-800 bg-clip-text pt-1 font-head text-3xl font-bold uppercase text-transparent",
-  "brand-sub": "mt-0.5 block max-w-[min(170px,calc(100vw-180px))] truncate text-[0.7rem] tracking-wide text-muted max-[720px]:hidden",
+  brand: "flex shrink-0 items-center gap-2.5 leading-none",
+  "brand-in": "flex items-center gap-2.5",
+  "brand-mark": "grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-white shadow-soft [&_svg]:size-[22px] max-[720px]:size-9",
+  "brand-name": "block whitespace-nowrap font-[family-name:var(--font-outfit)] text-[1.75rem] font-extrabold lowercase leading-none tracking-[-0.04em] text-ink max-[720px]:text-[1.45rem]",
+  "brand-dot": "ml-[0.18em] text-primary",
   light: "text-white",
   nav: "ml-auto flex items-center gap-1 max-[720px]:hidden [&>a]:rounded-full [&>a]:px-3.5 [&>a]:py-2 [&>a]:font-medium [&>a]:text-ink [&>a:hover]:bg-secondary-50",
   mm: "flex items-center",
@@ -119,8 +121,8 @@ const utilities: Record<string, string> = {
   "about-teaser": "grid items-center gap-8 md:grid-cols-[300px_1fr] [&_img]:w-full [&_img]:rounded-2xl [&_img]:shadow-soft [&_h2]:mb-2 [&_h2]:mt-0 [&_p]:my-4",
   "reviews": "grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 [&_figure]:m-0 [&_figure]:rounded-2xl [&_figure]:border [&_figure]:border-line [&_figure]:bg-card [&_figure]:p-5 [&_blockquote]:my-2 [&_blockquote]:text-lg [&_blockquote]:font-medium [&_figcaption]:flex [&_figcaption]:items-center [&_figcaption]:gap-2.5 [&_figcaption]:text-sm [&_figcaption]:text-muted [&_figcaption_img]:h-9 [&_figcaption_img]:w-9 [&_figcaption_img]:rounded-full [&_figcaption_img]:object-cover",
   stars: "text-accent tracking-[2px]",
-  footer: "mt-0 bg-secondary pt-14 text-on-dark-muted [&_h4]:mb-3 [&_h4]:mt-0 [&_h4]:font-serif [&_h4]:text-xl [&_h4]:text-white [&_p]:my-4 [&_li]:mb-1.5 [&_a]:text-on-dark [&_a:hover]:text-accent-300",
-  "footer-newsletter": "mb-12 grid gap-8 rounded-[1.7rem] border border-white/10 bg-white/5 p-6 md:grid-cols-[1fr_1.1fr] md:items-center md:gap-12 md:p-10 [&_h2]:m-0 [&_h2]:max-w-[16ch] [&_h2]:font-serif [&_h2]:text-[clamp(2rem,3.8vw,3.2rem)] [&_h2]:font-normal [&_h2]:leading-tight [&_h2]:text-white",
+  footer: "mt-0 bg-secondary pt-14 text-on-dark-muted [&_h4]:mb-3 [&_h4]:mt-0 [&_h4]:font-store [&_h4]:text-xl [&_h4]:text-white [&_p]:my-4 [&_li]:mb-1.5 [&_a]:text-on-dark [&_a:hover]:text-accent-300",
+  "footer-newsletter": "mb-12 grid gap-8 rounded-[1.7rem] border border-white/10 bg-white/5 p-6 md:grid-cols-[1fr_1.1fr] md:items-center md:gap-12 md:p-10 [&_h2]:m-0 [&_h2]:max-w-[16ch] [&_h2]:font-store [&_h2]:text-[clamp(2rem,3.8vw,3.2rem)] [&_h2]:font-normal [&_h2]:leading-tight [&_h2]:text-white",
   "footer-newsletter-copy": "[&>p:last-child]:mt-3 [&>p:last-child]:max-w-[48ch] [&>p:last-child]:text-[0.95rem]",
   "footer-newsletter-eyebrow": "mb-2 text-xs font-bold uppercase tracking-[.16em] text-accent-300",
   "newsletter-form": "grid gap-3",
@@ -291,7 +293,7 @@ export function storeTw(...values: ClassValue[]): string {
   const classes = tokens.flatMap((token) => (utilities[token] ? [token, utilities[token]] : [token]));
 
   if (has("brand") && has("light")) {
-    classes.push("[&_.brand-name]:from-accent-300 [&_.brand-name]:to-accent");
+    classes.push("[&_.brand-name]:text-white [&_.brand-dot]:text-accent [&_.brand-mark]:bg-accent [&_.brand-mark]:text-ink");
   }
   if (has("nav") && has("open")) {
     classes.push("absolute left-4 right-4 top-full z-50 flex flex-col items-stretch gap-1 rounded-2xl border border-line bg-card p-3 shadow-lift max-[720px]:!flex [&_.mm-list]:grid");

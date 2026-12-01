@@ -6,11 +6,13 @@ import { cartCount } from "@/modules/cart/service";
 import { activeCategories, megaMenu } from "@/modules/storefront/catalog";
 import { getLocale, getTranslator, pick } from "@/modules/storefront/i18n";
 import { POLICY_KINDS, pairs, telLink, waNumber } from "@/modules/storefront/content";
+import { SITE_CONTENT as site } from "@/modules/storefront/site-content";
 import { BrandStyle } from "@/components/brand-style";
 import { StoreHeader } from "@/components/store/store-header";
-import { NewsletterForm } from "@/components/store/newsletter-form";
+import { StoreStylePreview } from "@/components/store/store-style-preview";
+import { showStylePreview } from "@/lib/demo";
 import { WaChat } from "@/components/store/wa-chat";
-import { FacebookIcon, InstagramIcon, YouTubeIcon } from "@/components/store/icons";
+import { FacebookIcon, InstagramIcon, LinkedInIcon, YouTubeIcon } from "@/components/store/icons";
 import { storeTw } from "@/components/store/tw";
 
 const appUrl = () => process.env.APP_URL?.replace(/\/+$/, "") || "http://localhost:3000";
@@ -20,22 +22,29 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(appUrl()),
     title: { default: `${s.store_name}${s.tagline ? ` | ${s.tagline}` : ""}`, template: `%s | ${s.store_name}` },
-    description: s.tagline || s.hero_lead,
-    openGraph: { siteName: s.store_name, type: "website", images: s.hero_image ? [s.hero_image] : undefined },
+    description: s.tagline || site.hero_lead,
+    openGraph: { siteName: s.store_name, type: "website", images: site.hero_image ? [site.hero_image] : undefined },
     icons: s.favicon ? { icon: s.favicon } : undefined,
     alternates: { canonical: "./" },
   };
 }
 
-function StoreBrand({ name, logo, sub, light }: { name: string; logo: string | null; sub?: string; light?: boolean }) {
-  if (logo && !light) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={logo} alt={name} />;
-  }
+/** Storefront logo: a brand-colour bag tile beside the shop name in lowercase, last word in the brand colour. */
+function StoreBrand({ name, light }: { name: string; light?: boolean }) {
+  const words = name.trim().split(/\s+/);
+  const last = words.length > 1 ? words.pop() : null;
   return (
-    <span className={storeTw(light ? "brand light" : undefined)}>
-      <span className={storeTw("brand-name")}>{name}</span>
-      {sub && <span className={storeTw("brand-sub")}>{sub}</span>}
+    <span className={storeTw(light ? "brand light brand-in" : "brand-in")} aria-label={name}>
+      <span className={storeTw("brand-mark")} aria-hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" />
+          <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+        </svg>
+      </span>
+      <span className={storeTw("brand-name")} aria-hidden>
+        {words.join(" ")}
+        {last && <span className={storeTw("brand-dot")}>{last}</span>}
+      </span>
     </span>
   );
 }
@@ -67,15 +76,16 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
     telephone: s.mobile || undefined,
     email: s.email || undefined,
     url: appUrl(),
-    image: s.logo || s.hero_image || undefined,
+    image: s.logo || site.hero_image || undefined,
     address: s.address ? { "@type": "PostalAddress", streetAddress: s.address, addressCountry: "IN" } : undefined,
     foundingDate: s.since ? String(s.since) : undefined,
-    sameAs: [s.instagram_url, s.facebook_url, s.youtube_url].filter(Boolean),
+    sameAs: [s.instagram_url, s.facebook_url, s.linkedin_url, s.youtube_url].filter(Boolean),
   };
 
   const social = [
-    s.instagram_url && { href: s.instagram_url, cls: "s-ig", label: "Instagram", icon: <InstagramIcon /> },
-    s.facebook_url && { href: s.facebook_url, cls: "s-fb", label: "Facebook", icon: <FacebookIcon /> },
+    (s.instagram_url || "https://www.instagram.com/branzia.app/") && { href: s.instagram_url || "https://www.instagram.com/branzia.app/", cls: "s-ig", label: "Instagram", icon: <InstagramIcon /> },
+    (s.facebook_url || "https://www.facebook.com/branzia.officials") && { href: s.facebook_url || "https://www.facebook.com/branzia.officials", cls: "s-fb", label: "Facebook", icon: <FacebookIcon /> },
+    (s.linkedin_url || "https://www.linkedin.com/company/branzia/") && { href: s.linkedin_url || "https://www.linkedin.com/company/branzia/", cls: "s-li", label: "LinkedIn", icon: <LinkedInIcon /> },
     s.youtube_url && { href: s.youtube_url, cls: "s-yt", label: "YouTube", icon: <YouTubeIcon /> },
   ].filter(Boolean) as { href: string; cls: string; label: string; icon: React.ReactNode }[];
 
@@ -86,18 +96,19 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
 
       <div className={storeTw("topbar")}>
         <div className={storeTw("wrap")}>
-          <span>{s.topbar_text}</span>
+          <span>{site.topbar_text}</span>
           {s.mobile && <a href={telLink(s.mobile)}>📞 {s.mobile}</a>}
         </div>
       </div>
 
       <StoreHeader
-        brand={<StoreBrand name={s.store_name} logo={s.logo} sub={s.tagline} />}
+        brand={<StoreBrand name={s.store_name} />}
         links={links}
         lang={loc.enabled ? (loc.alt ? { href: "/lang/en", label: "English", code: "en" } : { href: `/lang/${loc.code}`, label: loc.label, code: loc.code }) : null}
         account={{ href: customer ? "/account" : "/login", label: customer ? customer.name.split(" ")[0] : t("login"), aria: t("my_account") }}
         cart={{ count, aria: t("cart") }}
         menuLabel={t("menu")}
+        stylePreview={showStylePreview() ? <StoreStylePreview initialFont={s.store_font} /> : undefined}
         mega={{ categories: menu, t: pick(t, ["mm_categories", "mm_count", "mm_view_cat", "mm_shop_all", "mm_empty", "mm_promo", "from", "get_quote"]) }}
       />
 
@@ -106,35 +117,22 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
       </main>
 
       <footer className={storeTw("footer")}>
-        <div className={storeTw("wrap footer-newsletter")}>
-          <div className={storeTw("footer-newsletter-copy")}>
-            <p className={storeTw("footer-newsletter-eyebrow")}>{t("newsletter_eyebrow")}</p>
-            <h2>{t("newsletter_title")}</h2>
-            <p>{t("newsletter_description")}</p>
-          </div>
-          <NewsletterForm
-            copy={pick(t, [
-              "newsletter_email",
-              "newsletter_submit",
-              "newsletter_pending",
-              "newsletter_consent",
-              "newsletter_privacy",
-            ])}
-          />
-        </div>
         <div className={storeTw("wrap foot-grid")}>
           <div>
-            <StoreBrand name={s.store_name} logo={null} light />
-            {s.footer_text && <p>{s.footer_text}</p>}
+            <StoreBrand name={s.store_name} light />
+            {site.footer_text && <p>{site.footer_text}</p>}
             {s.gstin && <p className={storeTw("small")}>GSTIN {s.gstin}</p>}
             {social.length > 0 && (
-              <div className={storeTw("social on-dark")}>
+              <>
+                <p className={storeTw("small footer-social-label")}>Find us online</p>
+                <div className={storeTw("social on-dark")}>
                 {social.map((x) => (
                   <a key={x.cls} href={x.href} target="_blank" rel="noopener" className={storeTw(x.cls)} aria-label={x.label} title={x.label}>
                     {x.icon}
                   </a>
                 ))}
-              </div>
+                </div>
+              </>
             )}
           </div>
           <div>
@@ -197,7 +195,7 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
         <WaChat
           number={waNumber(s)}
           name={s.store_name}
-          topics={pairs(s.whatsapp_topics)}
+          topics={pairs(site.whatsapp_topics)}
           t={pick(t, ["wa_float", "wa_default", "wa_replies", "wa_bubble", "wa_ph", "wa_msg_aria", "wa_send_aria", "wa_close_aria", "wa_teaser"])}
         />
       )}

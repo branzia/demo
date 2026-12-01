@@ -9,7 +9,6 @@ import {
   GlobeAltIcon,
   HomeIcon,
   MegaphoneIcon,
-  PhotoIcon,
   ShoppingBagIcon,
   TicketIcon,
   TruckIcon,
@@ -60,7 +59,6 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     label: "Website",
     items: [
-      { key: "website-content", label: "Home & pages", href: "/admin/website", icon: PhotoIcon, permission: "settings.view" },
       { key: "testimonials", label: "Testimonials", href: "/admin/testimonials", icon: ChatBubbleBottomCenterTextIcon, permission: "website.view" },
       { key: "newsletter", label: "Newsletter", href: "/admin/newsletter", icon: EnvelopeIcon, permission: "website.view" },
     ],

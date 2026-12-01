@@ -5,13 +5,14 @@ import { getSettings } from "@/modules/settings/service";
 import { activeTestimonials } from "@/modules/storefront/catalog";
 import { getTranslator } from "@/modules/storefront/i18n";
 import { lines, pairs, paragraphs, telLink, waLink, youtubeIds } from "@/modules/storefront/content";
+import { SITE_CONTENT as site } from "@/modules/storefront/site-content";
 import { Rich, RichParagraphs } from "@/components/store/rich-text";
 import { WhatsAppIcon } from "@/components/store/icons";
 import { YouTubeLite } from "./youtube-lite";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, s] = await Promise.all([getTranslator(), getSettings()]);
-  return { title: t("about_title"), description: paragraphs(s.story_text)[0]?.slice(0, 155) };
+  return { title: t("about_title"), description: paragraphs(site.story_text)[0]?.slice(0, 155) };
 }
 
 /** "✔ text" or "- text" → "text" (services may be typed with their own bullets). */
@@ -19,16 +20,16 @@ const stripBullet = (x: string) => x.replace(/^[✔✓•\-*]\s*/, "");
 
 export default async function AboutPage() {
   const [s, t, testimonials] = await Promise.all([getSettings(), getTranslator(), activeTestimonials()]);
-  const story = paragraphs(s.story_text);
-  const services = lines(s.services).map(stripBullet);
-  const promises = pairs(s.steps).slice(0, 4);
+  const story = paragraphs(site.story_text);
+  const services = lines(site.services).map(stripBullet);
+  const promises = pairs(site.steps).slice(0, 4);
   const videos = youtubeIds(s.youtube_ids);
-  const title = s.story_title || s.store_name;
+  const title = site.story_title || s.store_name;
 
   const years = s.since ? new Date().getFullYear() - s.since : 0;
   const stats: [string, string][] = [
     ...(years > 0 ? ([[`${years}+`, t("about_years")]] as [string, string][]) : []),
-    ...pairs(s.hero_points),
+    ...pairs(site.hero_points),
   ].slice(0, 4);
 
   const [lead, ...others] = testimonials;
@@ -60,19 +61,13 @@ export default async function AboutPage() {
           </div>
 
           <div className="ab-hero-art">
-            {s.about_image ? (
+            {site.about_image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.about_image} alt={title} />
+              <img src={site.about_image} alt={title} />
             ) : (
               <div className="ab-monogram" aria-hidden="true">
                 <span>{initial}</span>
                 <small>{s.store_name}</small>
-              </div>
-            )}
-            {s.since && (
-              <div className="ab-seal" aria-label={t("about_since", { year: s.since })}>
-                <small>{t("about_est")}</small>
-                <b>{s.since}</b>
               </div>
             )}
           </div>
@@ -104,9 +99,9 @@ export default async function AboutPage() {
             <div className="ab-prose">
               <RichParagraphs paragraphs={story} />
             </div>
-            {s.footer_text && (
+            {site.footer_text && (
               <blockquote className="ab-pull">
-                <Rich text={s.footer_text} />
+                <Rich text={site.footer_text} />
               </blockquote>
             )}
             {(s.owner_name || s.gstin) && (

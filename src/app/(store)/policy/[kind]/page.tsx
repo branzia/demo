@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getSettings } from "@/modules/settings/service";
 import { getTranslator } from "@/modules/storefront/i18n";
 import { POLICY_KINDS, paragraphs, type PolicyKind } from "@/modules/storefront/content";
+import { SITE_CONTENT as site } from "@/modules/storefront/site-content";
 import { RichParagraphs } from "@/components/store/rich-text";
 
 const isKind = (k: string): k is PolicyKind => (POLICY_KINDS as readonly string[]).includes(k);
@@ -26,7 +27,7 @@ export default async function PolicyPage({ params }: PageProps<"/policy/[kind]">
         </div>
       </section>
       <section className="wrap prose-shop max-w-3xl! py-10">
-        <RichParagraphs paragraphs={paragraphs(s[`policy_${kind}`])} />
+        <RichParagraphs paragraphs={paragraphs(site[`policy_${kind}`])} />
         {kind === "privacy" && (s.email || s.mobile) && <p>{[s.email, s.mobile].filter(Boolean).join(" · ")}</p>}
       </section>
     </>

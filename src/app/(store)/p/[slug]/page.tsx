@@ -6,6 +6,7 @@ import { getSettings } from "@/modules/settings/service";
 import { productBySlug } from "@/modules/storefront/catalog";
 import { getTranslator, pick } from "@/modules/storefront/i18n";
 import { lines, waLink } from "@/modules/storefront/content";
+import { SITE_CONTENT as site } from "@/modules/storefront/site-content";
 import { ProductCard } from "@/components/store/product-card";
 import { ProductBuy } from "./product-buy";
 
@@ -56,7 +57,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
           waMsg={waMsg}
           samplePrices={s.sample_prices}
           designFee={Number(s.design_fee || 0)}
-          assurances={lines(s.assurances)}
+          assurances={lines(site.assurances)}
           t={pick(t, [
             "sample_note", "requirements", "requirements_ph", "add_quote", "ask_on_wa", "quantity", "notes_label", "notes_ph",
             "add_cart", "each", "unavailable", "sold_out", "only_left", "bulk_tier", "choose", "upload_help", "upload_multi",

@@ -32,3 +32,8 @@ export function isDemoCustomer(email: string | null | undefined): boolean {
 }
 
 export const DEMO_LOCKED = "This is the shared demo account, so its email, password and access can't be changed.";
+
+/** The floating style-preview gear is a demo tool: shown on the demo install and in development, never to a real shop's shoppers. */
+export function showStylePreview(): boolean {
+  return isDemoInstall() || process.env.NODE_ENV === "development";
+}
